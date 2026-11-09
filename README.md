@@ -13,6 +13,7 @@ Mapbox; `bases/` are parts, not styles.
 | Path                  | Holds                                                                          |
 |-----------------------|--------------------------------------------------------------------------------|
 | `styles.json`         | Each live style: Mapbox style ID, basemap, theme                               |
+| `overrides/`          | Optional `<style>.json` per style: layer changes for that style only           |
 | `data/*.geojsonl`     | Border lines and label points from State's World Polygons (Git LFS)            |
 | `data/recipes/`       | Mapbox Tiling Service recipes for the `lsib_borders` and `wp_labels` tilesets  |
 | `shared/overlay.json` | Border and label layers, written once; colours are `$theme.<key>` placeholders |
@@ -59,9 +60,9 @@ Every script stops at the first error and exits with an error code.
 uv run scripts/build.py [style …]
 ```
 
-Merges the base, `shared/overlay.json` and the theme colours, validates, and
-writes `build/<style>.json`.  Fog comes from the base; a `fog` in the theme
-replaces it.
+Merges the base and `shared/overlay.json`, applies the style's overrides and
+then the theme colours, validates, and writes `build/<style>.json`.  Fog comes
+from the base; a `fog` in the theme replaces it.
 
 ### Push
 
@@ -100,6 +101,17 @@ the published style, so Studio shows what is live.
 | Colours                 | `shared/themes.json`       | styles with that theme |
 | A style's base or theme | its entry in `styles.json` | that style             |
 | A basemap               | `bases/<base>.json`        | styles on that base    |
+| One style only          | `overrides/<style>.json`   | that style             |
+
+Overrides are keyed by layer ID: `layout` and `paint` merge into the layer, any
+other key (`filter`, `minzoom`, …) replaces it, and `$theme.<key>` colours work.
+For example, `overrides/dse-test.json`:
+
+```json
+{
+  "state-label": { "layout": { "visibility": "none" } }
+}
+```
 
 Do not edit a live style in Studio; the next push overwrites it.
 

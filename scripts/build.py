@@ -16,7 +16,7 @@ MAX_SOURCES = 15
 MAX_BYTES = 1_000_000
 VALIDATOR = "@mapbox/mapbox-gl-style-spec@14.33.0"
 VALIDATE_TIMEOUT = 300
-STEPS = 6
+STEPS = 7
 
 
 def load_parts(name):
@@ -32,7 +32,10 @@ def load_parts(name):
     if entry["theme"] not in themes:
         raise Fail(f"no theme {entry['theme']} in shared/themes.json")
     overlay = load_json(ROOT / "shared/overlay.json")
-    return (base, overlay, themes[entry["theme"]]), f"bases/{entry['base']}.json, shared/overlay.json, theme {entry['theme']}"
+    overrides_path = ROOT / f"overrides/{name}.json"
+    overrides = load_json(overrides_path) if overrides_path.exists() else {}
+    parts = (base, overlay, themes[entry["theme"]], overrides)
+    return parts, f"bases/{entry['base']}.json, shared/overlay.json, theme {entry['theme']}"
 
 
 def merge(name, base, overlay):
@@ -59,6 +62,20 @@ def merge(name, base, overlay):
             first_label += 1
     n_overlay = len(overlay.get("layers", []))
     return style, f"{len(layers) - n_overlay} base + {n_overlay} overlay layers, {len(sources)} sources"
+
+
+def apply_overrides(style, overrides):
+    layers = {layer["id"]: layer for layer in style["layers"]}
+    for layer_id, override in overrides.items():
+        if layer_id not in layers:
+            raise Fail(f"overrides names layer {layer_id}, which the style does not have")
+        layer = layers[layer_id]
+        for key, value in copy.deepcopy(override).items():
+            if key in ("layout", "paint"):
+                layer.setdefault(key, {}).update(value)
+            else:
+                layer[key] = value
+    return style, f"{len(overrides)} layer(s)"
 
 
 def apply_theme(style, theme):
@@ -130,12 +147,13 @@ def write(name, text):
 
 def build(name):
     (ROOT / f"build/{name}.json").unlink(missing_ok=True)
-    base, overlay, theme = step(f"{name} 1/{STEPS}", "load parts", load_parts, name)
+    base, overlay, theme, overrides = step(f"{name} 1/{STEPS}", "load parts", load_parts, name)
     style = step(f"{name} 2/{STEPS}", "merge", merge, name, base, overlay)
-    style = step(f"{name} 3/{STEPS}", "apply theme", apply_theme, style, theme)
-    text = step(f"{name} 4/{STEPS}", "check", check, style)
-    step(f"{name} 5/{STEPS}", "validate", validate, name, text)
-    step(f"{name} 6/{STEPS}", "write", write, name, text)
+    style = step(f"{name} 3/{STEPS}", "apply overrides", apply_overrides, style, overrides)
+    style = step(f"{name} 4/{STEPS}", "apply theme", apply_theme, style, theme)
+    text = step(f"{name} 5/{STEPS}", "check", check, style)
+    step(f"{name} 6/{STEPS}", "validate", validate, name, text)
+    step(f"{name} 7/{STEPS}", "write", write, name, text)
 
 
 def main():
