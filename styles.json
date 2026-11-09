@@ -1,3 +1,5 @@
 {
-  "dse-test": { "id": "cmuvgrn66001801rw9agg0hue", "base": "dse-light-base", "theme": "light" }
+  "dse-test": { "id": "cmuvgrn66001801rw9agg0hue", "base": "dse-light-base", "theme": "light" },
+  "dse-dark-test": { "base": "dse-dark-base", "theme": "dark" },
+  "dse-satellite-test": { "base": "dse-satellite-base", "theme": "satellite" }
 }

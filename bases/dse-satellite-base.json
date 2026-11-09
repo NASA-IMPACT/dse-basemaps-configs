@@ -1,0 +1,1266 @@
+{
+  "fog": {
+    "horizon-blend": [
+      "interpolate",
+      [
+        "linear"
+      ],
+      [
+        "zoom"
+      ],
+      4,
+      0.1,
+      7,
+      0.1
+    ],
+    "range": [
+      0.5,
+      10
+    ]
+  },
+  "glyphs": "mapbox://fonts/mapbox/{fontstack}/{range}.pbf",
+  "layers": [
+    {
+      "id": "background",
+      "layout": {},
+      "metadata": {
+        "mapbox:featureComponent": "satellite",
+        "mapbox:group": "Satellite imagery, land"
+      },
+      "paint": {
+        "background-color": "hsl(222, 56%, 4%)"
+      },
+      "type": "background"
+    },
+    {
+      "id": "satellite",
+      "layout": {},
+      "metadata": {
+        "mapbox:featureComponent": "satellite",
+        "mapbox:group": "Satellite imagery, land"
+      },
+      "paint": {},
+      "source": "mapbox://mapbox.satellite",
+      "type": "raster"
+    },
+    {
+      "filter": [
+        "all",
+        [
+          "match",
+          [
+            "get",
+            "class"
+          ],
+          [
+            "settlement_subdivision",
+            "disputed_settlement_subdivision"
+          ],
+          [
+            "match",
+            [
+              "get",
+              "worldview"
+            ],
+            [
+              "all",
+              "US"
+            ],
+            true,
+            false
+          ],
+          false
+        ],
+        [
+          "<=",
+          [
+            "get",
+            "filterrank"
+          ],
+          4
+        ],
+        [
+          "step",
+          [
+            "pitch"
+          ],
+          true,
+          50,
+          [
+            "<",
+            [
+              "distance-from-center"
+            ],
+            3
+          ],
+          60,
+          [
+            "<",
+            [
+              "distance-from-center"
+            ],
+            4
+          ],
+          70,
+          [
+            "<",
+            [
+              "distance-from-center"
+            ],
+            5
+          ]
+        ]
+      ],
+      "id": "settlement-subdivision-label",
+      "layout": {
+        "text-field": [
+          "coalesce",
+          [
+            "get",
+            "name_en"
+          ],
+          [
+            "get",
+            "name"
+          ]
+        ],
+        "text-font": [
+          "DIN Pro Regular",
+          "Arial Unicode MS Regular"
+        ],
+        "text-letter-spacing": [
+          "match",
+          [
+            "get",
+            "type"
+          ],
+          "suburb",
+          0.15,
+          0.05
+        ],
+        "text-max-width": 7,
+        "text-padding": 3,
+        "text-size": [
+          "interpolate",
+          [
+            "cubic-bezier",
+            0.5,
+            0,
+            1,
+            1
+          ],
+          [
+            "zoom"
+          ],
+          11,
+          [
+            "match",
+            [
+              "get",
+              "type"
+            ],
+            "suburb",
+            11,
+            10.5
+          ],
+          15,
+          [
+            "match",
+            [
+              "get",
+              "type"
+            ],
+            "suburb",
+            15,
+            14
+          ]
+        ],
+        "text-transform": "uppercase",
+        "visibility": "none"
+      },
+      "maxzoom": 15,
+      "metadata": {
+        "mapbox:featureComponent": "place-labels",
+        "mapbox:group": "Place labels, place-labels"
+      },
+      "minzoom": 10,
+      "paint": {
+        "text-color": "#fcfcfc",
+        "text-halo-blur": 0.5,
+        "text-halo-color": "rgb(255, 255, 255)",
+        "text-halo-width": 1
+      },
+      "source": "composite",
+      "source-layer": "place_label",
+      "type": "symbol"
+    },
+    {
+      "filter": [
+        "all",
+        [
+          "<=",
+          [
+            "get",
+            "filterrank"
+          ],
+          3
+        ],
+        [
+          "match",
+          [
+            "get",
+            "class"
+          ],
+          [
+            "settlement",
+            "disputed_settlement"
+          ],
+          [
+            "match",
+            [
+              "get",
+              "worldview"
+            ],
+            [
+              "all",
+              "US"
+            ],
+            true,
+            false
+          ],
+          false
+        ],
+        [
+          "step",
+          [
+            "zoom"
+          ],
+          [
+            ">",
+            [
+              "get",
+              "symbolrank"
+            ],
+            6
+          ],
+          4,
+          [
+            ">=",
+            [
+              "get",
+              "symbolrank"
+            ],
+            7
+          ],
+          6,
+          [
+            ">=",
+            [
+              "get",
+              "symbolrank"
+            ],
+            8
+          ],
+          7,
+          [
+            ">=",
+            [
+              "get",
+              "symbolrank"
+            ],
+            10
+          ],
+          10,
+          [
+            ">=",
+            [
+              "get",
+              "symbolrank"
+            ],
+            11
+          ],
+          11,
+          [
+            ">=",
+            [
+              "get",
+              "symbolrank"
+            ],
+            13
+          ],
+          12,
+          [
+            ">=",
+            [
+              "get",
+              "symbolrank"
+            ],
+            15
+          ]
+        ],
+        [
+          "step",
+          [
+            "pitch"
+          ],
+          true,
+          50,
+          [
+            "<",
+            [
+              "distance-from-center"
+            ],
+            3
+          ],
+          60,
+          [
+            "<",
+            [
+              "distance-from-center"
+            ],
+            4
+          ],
+          70,
+          [
+            "<",
+            [
+              "distance-from-center"
+            ],
+            5
+          ]
+        ]
+      ],
+      "id": "settlement-minor-label",
+      "layout": {
+        "icon-image": "",
+        "symbol-sort-key": [
+          "get",
+          "symbolrank"
+        ],
+        "text-anchor": [
+          "step",
+          [
+            "zoom"
+          ],
+          [
+            "get",
+            "text_anchor"
+          ],
+          8,
+          "center"
+        ],
+        "text-field": [
+          "coalesce",
+          [
+            "get",
+            "name_en"
+          ],
+          [
+            "get",
+            "name"
+          ]
+        ],
+        "text-font": [
+          "DIN Pro Regular",
+          "Arial Unicode MS Regular"
+        ],
+        "text-justify": "auto",
+        "text-line-height": 1.1,
+        "text-max-width": 7,
+        "text-radial-offset": [
+          "step",
+          [
+            "zoom"
+          ],
+          [
+            "match",
+            [
+              "get",
+              "capital"
+            ],
+            2,
+            0.6,
+            0.55
+          ],
+          8,
+          0
+        ],
+        "text-size": [
+          "interpolate",
+          [
+            "cubic-bezier",
+            0.2,
+            0,
+            0.9,
+            1
+          ],
+          [
+            "zoom"
+          ],
+          3,
+          [
+            "step",
+            [
+              "get",
+              "symbolrank"
+            ],
+            11,
+            9,
+            10
+          ],
+          6,
+          [
+            "step",
+            [
+              "get",
+              "symbolrank"
+            ],
+            14,
+            9,
+            12,
+            12,
+            10
+          ],
+          8,
+          [
+            "step",
+            [
+              "get",
+              "symbolrank"
+            ],
+            16,
+            9,
+            14,
+            12,
+            12,
+            15,
+            10
+          ],
+          13,
+          [
+            "step",
+            [
+              "get",
+              "symbolrank"
+            ],
+            22,
+            9,
+            20,
+            12,
+            16,
+            15,
+            14
+          ]
+        ],
+        "visibility": "none"
+      },
+      "maxzoom": 13,
+      "metadata": {
+        "mapbox:featureComponent": "place-labels",
+        "mapbox:group": "Place labels, place-labels"
+      },
+      "minzoom": 2,
+      "paint": {
+        "text-color": [
+          "step",
+          [
+            "get",
+            "symbolrank"
+          ],
+          "rgb(113, 113, 113)",
+          11,
+          "rgb(144, 144, 144)",
+          16,
+          "rgb(165, 165, 165)"
+        ],
+        "text-halo-blur": 1,
+        "text-halo-color": "rgb(255, 255, 255)",
+        "text-halo-width": 1
+      },
+      "source": "composite",
+      "source-layer": "place_label",
+      "type": "symbol"
+    },
+    {
+      "filter": [
+        "all",
+        [
+          "<=",
+          [
+            "get",
+            "filterrank"
+          ],
+          3
+        ],
+        [
+          "match",
+          [
+            "get",
+            "class"
+          ],
+          [
+            "settlement",
+            "disputed_settlement"
+          ],
+          [
+            "match",
+            [
+              "get",
+              "worldview"
+            ],
+            [
+              "all",
+              "US"
+            ],
+            true,
+            false
+          ],
+          false
+        ],
+        [
+          "step",
+          [
+            "zoom"
+          ],
+          false,
+          2,
+          [
+            "<=",
+            [
+              "get",
+              "symbolrank"
+            ],
+            6
+          ],
+          4,
+          [
+            "<",
+            [
+              "get",
+              "symbolrank"
+            ],
+            7
+          ],
+          6,
+          [
+            "<",
+            [
+              "get",
+              "symbolrank"
+            ],
+            8
+          ],
+          7,
+          [
+            "<",
+            [
+              "get",
+              "symbolrank"
+            ],
+            10
+          ],
+          10,
+          [
+            "<",
+            [
+              "get",
+              "symbolrank"
+            ],
+            11
+          ],
+          11,
+          [
+            "<",
+            [
+              "get",
+              "symbolrank"
+            ],
+            13
+          ],
+          12,
+          [
+            "<",
+            [
+              "get",
+              "symbolrank"
+            ],
+            15
+          ],
+          13,
+          [
+            ">=",
+            [
+              "get",
+              "symbolrank"
+            ],
+            11
+          ],
+          14,
+          [
+            ">=",
+            [
+              "get",
+              "symbolrank"
+            ],
+            15
+          ]
+        ],
+        [
+          "step",
+          [
+            "pitch"
+          ],
+          true,
+          50,
+          [
+            "<",
+            [
+              "distance-from-center"
+            ],
+            3
+          ],
+          60,
+          [
+            "<",
+            [
+              "distance-from-center"
+            ],
+            4
+          ],
+          70,
+          [
+            "<",
+            [
+              "distance-from-center"
+            ],
+            5
+          ]
+        ]
+      ],
+      "id": "settlement-major-label",
+      "layout": {
+        "icon-image": "",
+        "symbol-sort-key": [
+          "get",
+          "symbolrank"
+        ],
+        "text-anchor": [
+          "step",
+          [
+            "zoom"
+          ],
+          [
+            "get",
+            "text_anchor"
+          ],
+          8,
+          "center"
+        ],
+        "text-field": [
+          "coalesce",
+          [
+            "get",
+            "name_en"
+          ],
+          [
+            "get",
+            "name"
+          ]
+        ],
+        "text-font": [
+          "DIN Pro Medium",
+          "Arial Unicode MS Regular"
+        ],
+        "text-justify": [
+          "step",
+          [
+            "zoom"
+          ],
+          [
+            "match",
+            [
+              "get",
+              "text_anchor"
+            ],
+            [
+              "left",
+              "bottom-left",
+              "top-left"
+            ],
+            "left",
+            [
+              "right",
+              "bottom-right",
+              "top-right"
+            ],
+            "right",
+            "center"
+          ],
+          8,
+          "center"
+        ],
+        "text-line-height": 1.1,
+        "text-max-width": 7,
+        "text-radial-offset": [
+          "step",
+          [
+            "zoom"
+          ],
+          [
+            "match",
+            [
+              "get",
+              "capital"
+            ],
+            2,
+            0.6,
+            0.55
+          ],
+          8,
+          0
+        ],
+        "text-size": [
+          "interpolate",
+          [
+            "cubic-bezier",
+            0.2,
+            0,
+            0.9,
+            1
+          ],
+          [
+            "zoom"
+          ],
+          3,
+          [
+            "step",
+            [
+              "get",
+              "symbolrank"
+            ],
+            13,
+            6,
+            11
+          ],
+          6,
+          [
+            "step",
+            [
+              "get",
+              "symbolrank"
+            ],
+            18,
+            6,
+            16,
+            7,
+            14
+          ],
+          8,
+          [
+            "step",
+            [
+              "get",
+              "symbolrank"
+            ],
+            20,
+            9,
+            16,
+            10,
+            14
+          ],
+          15,
+          [
+            "step",
+            [
+              "get",
+              "symbolrank"
+            ],
+            24,
+            9,
+            20,
+            12,
+            16,
+            15,
+            14
+          ]
+        ]
+      },
+      "maxzoom": 15,
+      "metadata": {
+        "mapbox:featureComponent": "place-labels",
+        "mapbox:group": "Place labels, place-labels"
+      },
+      "minzoom": 2,
+      "paint": {
+        "text-color": "#ffffff",
+        "text-halo-blur": 1,
+        "text-halo-color": "rgb(255, 255, 255)"
+      },
+      "source": "composite",
+      "source-layer": "place_label",
+      "type": "symbol"
+    },
+    {
+      "filter": [
+        "all",
+        [
+          "match",
+          [
+            "get",
+            "class"
+          ],
+          [
+            "state",
+            "disputed_state"
+          ],
+          [
+            "match",
+            [
+              "get",
+              "worldview"
+            ],
+            [
+              "all",
+              "US"
+            ],
+            true,
+            false
+          ],
+          false
+        ],
+        [
+          "step",
+          [
+            "pitch"
+          ],
+          true,
+          50,
+          [
+            "<",
+            [
+              "distance-from-center"
+            ],
+            3
+          ],
+          60,
+          [
+            "<",
+            [
+              "distance-from-center"
+            ],
+            4
+          ],
+          70,
+          [
+            "<",
+            [
+              "distance-from-center"
+            ],
+            5
+          ]
+        ]
+      ],
+      "id": "state-label",
+      "layout": {
+        "text-field": [
+          "coalesce",
+          [
+            "get",
+            "name_en"
+          ],
+          [
+            "get",
+            "name"
+          ]
+        ],
+        "text-font": [
+          "DIN Pro Bold",
+          "Arial Unicode MS Bold"
+        ],
+        "text-letter-spacing": 0.15,
+        "text-max-width": 6,
+        "text-size": [
+          "interpolate",
+          [
+            "cubic-bezier",
+            0.85,
+            0.7,
+            0.65,
+            1
+          ],
+          [
+            "zoom"
+          ],
+          4,
+          [
+            "step",
+            [
+              "get",
+              "symbolrank"
+            ],
+            9,
+            6,
+            8,
+            7,
+            7
+          ],
+          9,
+          [
+            "step",
+            [
+              "get",
+              "symbolrank"
+            ],
+            21,
+            6,
+            16,
+            7,
+            14
+          ]
+        ],
+        "text-transform": "uppercase"
+      },
+      "maxzoom": 9,
+      "metadata": {
+        "mapbox:featureComponent": "place-labels",
+        "mapbox:group": "Place labels, place-labels"
+      },
+      "minzoom": 3,
+      "paint": {
+        "text-color": "#ffffff",
+        "text-halo-color": "rgb(255, 255, 255)"
+      },
+      "source": "composite",
+      "source-layer": "place_label",
+      "type": "symbol"
+    },
+    {
+      "filter": [
+        "all",
+        [
+          "match",
+          [
+            "get",
+            "class"
+          ],
+          [
+            "country",
+            "disputed_country"
+          ],
+          [
+            "match",
+            [
+              "get",
+              "worldview"
+            ],
+            [
+              "all",
+              "US"
+            ],
+            true,
+            false
+          ],
+          false
+        ],
+        [
+          "step",
+          [
+            "pitch"
+          ],
+          true,
+          50,
+          [
+            "<",
+            [
+              "distance-from-center"
+            ],
+            3
+          ],
+          60,
+          [
+            "<",
+            [
+              "distance-from-center"
+            ],
+            4
+          ],
+          70,
+          [
+            "<",
+            [
+              "distance-from-center"
+            ],
+            5
+          ]
+        ]
+      ],
+      "id": "country-label",
+      "layout": {
+        "icon-image": "",
+        "text-field": [
+          "coalesce",
+          [
+            "get",
+            "name_en"
+          ],
+          [
+            "get",
+            "name"
+          ]
+        ],
+        "text-font": [
+          "DIN Pro Medium",
+          "Arial Unicode MS Regular"
+        ],
+        "text-justify": [
+          "step",
+          [
+            "zoom"
+          ],
+          [
+            "match",
+            [
+              "get",
+              "text_anchor"
+            ],
+            [
+              "left",
+              "bottom-left",
+              "top-left"
+            ],
+            "left",
+            [
+              "right",
+              "bottom-right",
+              "top-right"
+            ],
+            "right",
+            "center"
+          ],
+          7,
+          "auto"
+        ],
+        "text-line-height": 1.1,
+        "text-max-width": 6,
+        "text-radial-offset": [
+          "step",
+          [
+            "zoom"
+          ],
+          0.6,
+          8,
+          0
+        ],
+        "text-size": [
+          "interpolate",
+          [
+            "cubic-bezier",
+            0.2,
+            0,
+            0.7,
+            1
+          ],
+          [
+            "zoom"
+          ],
+          1,
+          [
+            "step",
+            [
+              "get",
+              "symbolrank"
+            ],
+            11,
+            4,
+            9,
+            5,
+            8
+          ],
+          9,
+          [
+            "step",
+            [
+              "get",
+              "symbolrank"
+            ],
+            22,
+            4,
+            19,
+            5,
+            17
+          ]
+        ],
+        "visibility": "none"
+      },
+      "maxzoom": 10,
+      "metadata": {
+        "mapbox:featureComponent": "place-labels",
+        "mapbox:group": "Place labels, place-labels"
+      },
+      "minzoom": 1,
+      "paint": {
+        "icon-opacity": [
+          "step",
+          [
+            "zoom"
+          ],
+          [
+            "case",
+            [
+              "has",
+              "text_anchor"
+            ],
+            1,
+            0
+          ],
+          7,
+          0
+        ],
+        "text-color": "#ffffff",
+        "text-halo-color": "rgb(255, 255, 255)"
+      },
+      "source": "composite",
+      "source-layer": "place_label",
+      "type": "symbol"
+    },
+    {
+      "filter": [
+        "==",
+        [
+          "get",
+          "class"
+        ],
+        "continent"
+      ],
+      "id": "continent-label",
+      "layout": {
+        "text-field": [
+          "coalesce",
+          [
+            "get",
+            "name_en"
+          ],
+          [
+            "get",
+            "name"
+          ]
+        ],
+        "text-font": [
+          "DIN Pro Medium",
+          "Arial Unicode MS Regular"
+        ],
+        "text-letter-spacing": 0.05,
+        "text-line-height": 1.1,
+        "text-max-width": 6,
+        "text-size": [
+          "interpolate",
+          [
+            "exponential",
+            0.5
+          ],
+          [
+            "zoom"
+          ],
+          0,
+          10,
+          2.5,
+          15
+        ],
+        "text-transform": "uppercase"
+      },
+      "maxzoom": 3,
+      "metadata": {
+        "mapbox:featureComponent": "place-labels",
+        "mapbox:group": "Place labels, place-labels"
+      },
+      "minzoom": 0.75,
+      "paint": {
+        "text-color": "#ffffff",
+        "text-halo-color": "rgb(255, 255, 255)",
+        "text-opacity": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          0,
+          0.8,
+          1.5,
+          0.5,
+          2.5,
+          0
+        ]
+      },
+      "source": "composite",
+      "source-layer": "natural_label",
+      "type": "symbol"
+    },
+    {
+      "id": "Country border",
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round",
+        "visibility": "none"
+      },
+      "paint": {
+        "line-border-color": "rgb(36, 36, 36)",
+        "line-border-width": 0.25,
+        "line-color": "rgb(211, 206, 197)",
+        "line-width": [
+          "interpolate",
+          [
+            "exponential",
+            1.5
+          ],
+          [
+            "zoom"
+          ],
+          0,
+          2,
+          16,
+          3
+        ]
+      },
+      "source": "composite",
+      "source-layer": "DoS_LSIB_v11_4_24Feb2025.zip-mrv9ck",
+      "type": "line"
+    }
+  ],
+  "metadata": {
+    "mapbox:autocomposite": true,
+    "mapbox:groups": {
+      "Place labels, place-labels": {
+        "collapsed": false,
+        "name": "Place labels, place-labels"
+      },
+      "Satellite imagery, land": {
+        "collapsed": false,
+        "name": "Satellite imagery, land"
+      }
+    },
+    "mapbox:sdk-support": {
+      "android": "11.30.0",
+      "ios": "11.30.0",
+      "js": "3.29.0"
+    },
+    "mapbox:type": "template"
+  },
+  "name": "dse-satellite-base",
+  "projection": {
+    "name": "globe"
+  },
+  "sources": {
+    "composite": {
+      "type": "vector",
+      "url": "mapbox://teamimpact.cq8n0s,mapbox.mapbox-streets-v8"
+    },
+    "mapbox://mapbox.satellite": {
+      "tileSize": 256,
+      "type": "raster",
+      "url": "mapbox://mapbox.satellite"
+    }
+  },
+  "version": 8
+}

@@ -90,12 +90,12 @@ the published style, so Studio shows what is live.
 
 ### Change
 
-| To change               | Edit                       | Then push           |
-|-------------------------|----------------------------|---------------------|
-| Borders or labels       | `shared/overlay.json`      | every style         |
-| Colours                 | `shared/themes.json`       | every style         |
-| A style's base or theme | its entry in `styles.json` | that style          |
-| A basemap               | `bases/<base>.json`        | styles on that base |
+| To change               | Edit                       | Then push              |
+|-------------------------|----------------------------|------------------------|
+| Borders or labels       | `shared/overlay.json`      | every style            |
+| Colours                 | `shared/themes.json`       | styles with that theme |
+| A style's base or theme | its entry in `styles.json` | that style             |
+| A basemap               | `bases/<base>.json`        | styles on that base    |
 
 Do not edit a live style in Studio; the next push overwrites it.
 
