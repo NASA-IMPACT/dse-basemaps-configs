@@ -55,8 +55,9 @@ Every script stops at the first error and exits with an error code.
 uv run scripts/build.py [style …]
 ```
 
-Merges the base, `shared/overlay.json` and the theme (colours and fog),
-validates, and writes `build/<style>.json`.
+Merges the base, `shared/overlay.json` and the theme colours, validates, and
+writes `build/<style>.json`.  Fog comes from the base; a `fog` in the theme
+replaces it.
 
 ### Push
 
@@ -91,7 +92,7 @@ the published style, so Studio shows what is live.
    ```
 
 4. For a new look, add a theme to `shared/themes.json` with the same colour keys
-   as `light`, and its own `fog`.
+   as `light`.
 5. Commit `bases.json`, `bases/<base>.json` and `shared/themes.json`.
 
 Never delete a base style in Studio: the styles built from it load its icons
@@ -102,7 +103,7 @@ Never delete a base style in Studio: the styles built from it load its icons
 | To change                   | Edit                                   | Then push         |
 |-----------------------------|----------------------------------------|-------------------|
 | Borders or labels           | `shared/overlay.json`                  | every style       |
-| Colours or fog              | `shared/themes.json`                   | every style       |
+| Colours                     | `shared/themes.json`                   | every style       |
 | A style's base or theme     | its entry in `styles.json`             | that style        |
 | A basemap                   | the base style in Studio, publish, then `./scripts/pull-base.sh <base>` | styles on that base |
 
