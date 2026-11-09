@@ -164,9 +164,11 @@ the recipe if it came first.  The live tileset changes only at publish.
   text, so match `"2"`, not `2`.
 - Labels use World Polygons `Map_Label` only (no `WP_Name` fallback), on one
   polylabel point per label (a label on several polygons goes on the largest),
-  sized by `US_Recog`, from zoom 1 to 10.
-- Border `LABEL` is kept in the tiles: State's LSIB guide requires Rank 2 and 3
-  lines to be labelled with it where the scale allows.
+  sized by `US_Recog`, from zoom 1 to 10.  Keep `Map_Label`'s case: capitals
+  mark independent states, so do not add `text-transform`.
+- Border labels: `LABEL` along `RANK` "2" and "3" lines from zoom 5, as State's
+  LSIB guide requires where the scale allows.  Lines without `LABEL` stay
+  unlabelled; never label from `NOTES`, `RANK` or the country codes.
 - The basemap's own country borders and country names are hidden; its
   major-city labels stay.
 - Borders go under the basemap's labels; country labels go on top.
