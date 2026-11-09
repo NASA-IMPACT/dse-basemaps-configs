@@ -1,0 +1,8 @@
+build/
+pulled/
+.env
+*.geojsonl.tmp
+downloads/
+__pycache__/
+.ropeproject/
+scripts/pull.sh

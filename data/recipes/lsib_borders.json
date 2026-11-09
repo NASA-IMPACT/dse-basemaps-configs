@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "layers": {
+    "lsib_borders": {
+      "source": "mapbox://tileset-source/teamimpact/lsib_borders",
+      "minzoom": 0,
+      "maxzoom": 10,
+      "features": { "attributes": { "allowed_output": ["RANK", "LABEL"] } }
+    }
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "sources": {
+    "lsib_borders": { "type": "vector", "url": "mapbox://teamimpact.lsib_borders" },
+    "wp_labels":    { "type": "vector", "url": "mapbox://teamimpact.wp_labels" }
+  },
+  "layers": [
+    {
+      "id": "lsib_borders", "type": "line", "source": "lsib_borders", "source-layer": "lsib_borders",
+      "filter": ["==", ["get", "RANK"], "1"],
+      "layout": { "line-cap": "round", "line-join": "round" },
+      "paint": {
+        "line-color": "$theme.border",
+        "line-width": ["interpolate", ["linear"], ["zoom"], 0, 0.5, 16, 5]
+      }
+    },
+    {
+      "id": "lsib_borders_dotted", "type": "line", "source": "lsib_borders", "source-layer": "lsib_borders",
+      "filter": ["match", ["get", "RANK"], ["2", "3"], true, false],
+      "layout": { "line-cap": "round", "line-join": "round" },
+      "paint": {
+        "line-color": "$theme.border",
+        "line-width": ["interpolate", ["linear"], ["zoom"], 0, 0.5, 16, 5],
+        "line-dasharray": [0, 2]
+      }
+    },
+    {
+      "id": "wp_labels", "type": "symbol", "source": "wp_labels", "source-layer": "wp_labels",
+      "minzoom": 1, "maxzoom": 10,
+      "layout": {
+        "text-field": ["get", "Map_Label"],
+        "text-font": ["DIN Pro Medium", "Arial Unicode MS Regular"],
+        "text-line-height": 1.1,
+        "text-max-width": 6,
+        "text-size": ["interpolate", ["cubic-bezier", 0.2, 0, 0.7, 1], ["zoom"],
+          1, ["match", ["get", "US_Recog"], "Independent", 11, "Dependency or Area of Special Sovereignty", 9, 8],
+          9, ["match", ["get", "US_Recog"], "Independent", 22, "Dependency or Area of Special Sovereignty", 19, 17]],
+        "text-transform": "uppercase"
+      },
+      "paint": {
+        "text-color": "$theme.label",
+        "text-halo-color": "$theme.label_halo",
+        "text-halo-width": 1.25
+      }
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["requests>=2.31"]
+# ///
+import sys
+
+import build
+from common import ROOT, Fail, load_json, step
+from mapbox import USERNAME, api
+
+STYLES = "https://api.mapbox.com/styles/v1"
+STEPS = 2
+
+
+def read_build(name):
+    styles = load_json(ROOT / "styles.json")
+    if name not in styles:
+        raise Fail(f"no style {name} in styles.json")
+    if "id" not in styles[name]:
+        raise Fail(f"styles.json {name} has no id")
+    path = ROOT / f"build/{name}.json"
+    if not path.exists():
+        raise Fail(f"build/{name}.json not found; run scripts/build.py {name}")
+    style = load_json(path)
+    if style.get("name") != name:
+        raise Fail(f"build/{name}.json is named {style.get('name')}, not {name}")
+    return (styles[name]["id"], style), f"build/{name}.json → {styles[name]['id']}"
+
+
+def update(style_id, style):
+    r = api("patch", f"{STYLES}/{USERNAME}/{style_id}", json=style)
+    if len(r.get("layers", [])) != len(style["layers"]):
+        raise Fail(f"Mapbox returned {len(r.get('layers', []))} layers, sent {len(style['layers'])}")
+    return None, f"{len(style['layers'])} layers, modified {r.get('modified')}"
+
+
+def push(name):
+    build.build(name)
+    style_id, style = step(f"{name} 1/{STEPS}", "read build", read_build, name)
+    step(f"{name} 2/{STEPS}", "update", update, style_id, style)
+
+
+def main():
+    names = sys.argv[1:] or list(load_json(ROOT / "styles.json"))
+    for name in names:
+        push(name)
+
+
+if __name__ == "__main__":
+    main()

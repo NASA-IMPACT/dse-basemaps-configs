@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "layers": {
+    "wp_labels": {
+      "source": "mapbox://tileset-source/teamimpact/wp_labels",
+      "minzoom": 0,
+      "maxzoom": 10,
+      "features": { "attributes": { "allowed_output": ["Map_Label", "US_Recog"] } }
+    }
+  }
+}

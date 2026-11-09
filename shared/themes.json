@@ -1,0 +1,18 @@
+{
+  "light": {
+    "colors": {
+      "border": "#3987e5",
+      "label": "#0072B2",
+      "label_halo": "hsl(220, 0%, 100%)"
+    },
+    "fog": {
+      "range": [-1, 10],
+      "color": "hsl(0, 0%, 100%)",
+      "high-color": "hsl(0, 0%, 100%)",
+      "space-color": "hsl(0, 0%, 100%)",
+      "horizon-blend": 0.1,
+      "star-intensity": 0
+    },
+    "base_paint": {}
+  }
+}
