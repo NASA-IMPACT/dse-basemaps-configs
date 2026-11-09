@@ -1,0 +1,14 @@
+{
+  "lsib_borders": {
+    "paint": {
+      "line-border-color": "rgb(36, 36, 36)",
+      "line-border-width": 0.25
+    }
+  },
+  "lsib_borders_dotted": {
+    "paint": {
+      "line-border-color": "rgb(36, 36, 36)",
+      "line-border-width": 0.25
+    }
+  }
+}
