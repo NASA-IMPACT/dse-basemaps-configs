@@ -15,14 +15,22 @@
     },
     {
       "id": "lsib_borders_dotted", "type": "line", "source": "lsib_borders", "source-layer": "lsib_borders",
-      "filter": ["match", ["get", "RANK"], ["2", "3"], true, false],
+      "filter": ["==", ["get", "RANK"], "2"],
       "layout": { "line-cap": "round", "line-join": "round" },
       "paint": {
         "line-color": "$theme.border",
-        "line-width": ["interpolate", ["linear"], ["zoom"],
-          0, ["match", ["get", "RANK"], "3", 0.35, 0.5],
-          16, ["match", ["get", "RANK"], "3", 3, 5]],
-        "line-opacity": ["match", ["get", "RANK"], "3", 0.6, 1],
+        "line-width": ["interpolate", ["linear"], ["zoom"], 0, 0.5, 16, 5],
+        "line-dasharray": [0, 2]
+      }
+    },
+    {
+      "id": "lsib_borders_rank3", "type": "line", "source": "lsib_borders", "source-layer": "lsib_borders",
+      "filter": ["==", ["get", "RANK"], "3"],
+      "layout": { "line-cap": "round", "line-join": "round" },
+      "paint": {
+        "line-color": "$theme.border",
+        "line-width": ["interpolate", ["linear"], ["zoom"], 0, 0.35, 16, 3],
+        "line-opacity": 0.6,
         "line-dasharray": [0, 2]
       }
     },

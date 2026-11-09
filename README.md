@@ -167,8 +167,8 @@ the recipe if it came first.  The live tileset changes only at publish.
 ## Borders and labels
 
 - Borders: solid line for `RANK` "1", dotted for `RANK` "2" and "3", with "3"
-  thinner and fainter: State's guide requires Rank 3 to be subordinate to
-  Ranks 1 and 2.  `RANK` is text, so match `"2"`, not `2`.
+  in its own layer, thinner and fainter on every style: State's guide requires
+  Rank 3 to be subordinate to Ranks 1 and 2.  `RANK` is text, so match `"2"`, not `2`.
 - Labels use World Polygons `Map_Label` only (no `WP_Name` fallback), on one
   polylabel point per label (a label on several polygons goes on the largest),
   sized by `US_Recog`, from zoom 1 to 10.  Keep `Map_Label`'s case: capitals
