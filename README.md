@@ -13,8 +13,8 @@ combines them and `push.py` sends the full styles to Mapbox.
 | `data/recipes/`       | Mapbox Tiling Service recipes for the `lsib_borders` and `wp_labels` tilesets  |
 | `shared/overlay.json` | Border and label layers, written once; colours are `$theme.<key>` placeholders |
 | `shared/themes.json`  | Colours per look                                                               |
-| `bases/`              | Basemap-only style JSON, one per look (pulled from Studio base styles)         |
-| `scripts/`            | Install; extract and upload data; pull, build, create and push styles          |
+| `bases/`              | Basemap-only style JSON, one per look; the only copy, not a Mapbox style       |
+| `scripts/`            | Install; extract and upload data; build, create and push styles                |
 
 ## Setup
 
@@ -39,11 +39,11 @@ combines them and `push.py` sends the full styles to Mapbox.
    MAPBOX_TOKEN=<token>
    ```
 
-   | Script                                 | Token scopes                                       |
-   |----------------------------------------|----------------------------------------------------|
-   | `upload.py`                            | `tilesets:read`, `tilesets:write`, `tilesets:list` |
-   | `push.py`, `create.py`, `pull-base.sh` | `styles:read`, `styles:write`                      |
-   | `build.py`, `extract.py`               | none                                               |
+   | Script                   | Token scopes                                       |
+   |--------------------------|----------------------------------------------------|
+   | `upload.py`              | `tilesets:read`, `tilesets:write`, `tilesets:list` |
+   | `push.py`, `create.py`   | `styles:read`, `styles:write`                      |
+   | `build.py`, `extract.py` | none                                               |
 
 Every script stops at the first error and exits with an error code.
 
@@ -82,30 +82,20 @@ the published style, so Studio shows what is live.
 
 ### Add a base
 
-1. In Studio, make the basemap style, hide its country borders and country
-   labels, and publish.
-2. Add `"<base>": "<style id>"` to `bases.json`.
-3. Run:
-
-   ```sh
-   ./scripts/pull-base.sh <base>
-   ```
-
-4. For a new look, add a theme to `shared/themes.json` with the same colour keys
+1. Write `bases/<base>.json`: basemap layers only, with country borders and
+   country labels hidden.  Leave out `sprite`: no base layer shows an icon.
+2. For a new look, add a theme to `shared/themes.json` with the same colour keys
    as `light`.
-5. Commit `bases.json`, `bases/<base>.json` and `shared/themes.json`.
-
-Never delete a base style in Studio: the styles built from it load its icons
-(sprite), and deleting it deletes them.
+3. Commit `bases/<base>.json` and `shared/themes.json`.
 
 ### Change
 
-| To change                   | Edit                                   | Then push         |
-|-----------------------------|----------------------------------------|-------------------|
-| Borders or labels           | `shared/overlay.json`                  | every style       |
-| Colours                     | `shared/themes.json`                   | every style       |
-| A style's base or theme     | its entry in `styles.json`             | that style        |
-| A basemap                   | the base style in Studio, publish, then `./scripts/pull-base.sh <base>` | styles on that base |
+| To change               | Edit                       | Then push           |
+|-------------------------|----------------------------|---------------------|
+| Borders or labels       | `shared/overlay.json`      | every style         |
+| Colours                 | `shared/themes.json`       | every style         |
+| A style's base or theme | its entry in `styles.json` | that style          |
+| A basemap               | `bases/<base>.json`        | styles on that base |
 
 Do not edit a live style in Studio; the next push overwrites it.
 
