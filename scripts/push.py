@@ -9,7 +9,7 @@ from common import ROOT, Fail, load_json, step
 from mapbox import USERNAME, api
 
 STYLES = "https://api.mapbox.com/styles/v1"
-STEPS = 2
+STEPS = 3
 
 
 def read_build(name):
@@ -27,8 +27,8 @@ def read_build(name):
     return (styles[name]["id"], style), f"build/{name}.json → {styles[name]['id']}"
 
 
-def update(style_id, style):
-    r = api("patch", f"{STYLES}/{USERNAME}/{style_id}", json=style)
+def update(style_id, style, suffix=""):
+    r = api("patch", f"{STYLES}/{USERNAME}/{style_id}{suffix}", json=style)
     if len(r.get("layers", [])) != len(style["layers"]):
         raise Fail(f"Mapbox returned {len(r.get('layers', []))} layers, sent {len(style['layers'])}")
     return None, f"{len(style['layers'])} layers, modified {r.get('modified')}"
@@ -37,7 +37,8 @@ def update(style_id, style):
 def push(name):
     build.build(name)
     style_id, style = step(f"{name} 1/{STEPS}", "read build", read_build, name)
-    step(f"{name} 2/{STEPS}", "update", update, style_id, style)
+    step(f"{name} 2/{STEPS}", "update draft", update, style_id, style, "/draft")
+    step(f"{name} 3/{STEPS}", "update", update, style_id, style)
 
 
 def main():

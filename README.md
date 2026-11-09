@@ -65,8 +65,8 @@ uv run scripts/push.py <style>
 ```
 
 Builds and validates the style first, so the push always matches the current
-parts; if the build fails, nothing is sent.  Replaces the published style, not
-the Studio draft: publishing from Studio afterwards overwrites the push.
+parts; if the build fails, nothing is sent.  Replaces both the Studio draft and
+the published style, so Studio shows what is live.
 
 ### Create
 
