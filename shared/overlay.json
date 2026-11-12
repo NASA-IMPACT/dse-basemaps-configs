@@ -1,9 +1,32 @@
 {
   "sources": {
-    "lsib_borders": { "type": "vector", "url": "mapbox://teamimpact.lsib_borders" },
-    "wp_labels":    { "type": "vector", "url": "mapbox://teamimpact.wp_labels" }
+    "lsib_borders":      { "type": "vector", "url": "mapbox://teamimpact.lsib_borders",      "attribution": "U.S. Department of State, LSIB" },
+    "wp_labels":         { "type": "vector", "url": "mapbox://teamimpact.wp_labels",         "attribution": "U.S. Department of State, World Polygons" },
+    "us_state_borders":  { "type": "vector", "url": "mapbox://teamimpact.us_state_borders",  "attribution": "U.S. Census Bureau, TIGER/Line®" },
+    "us_county_borders": { "type": "vector", "url": "mapbox://teamimpact.us_county_borders", "attribution": "U.S. Census Bureau, TIGER/Line®" },
+    "us_state_labels":   { "type": "vector", "url": "mapbox://teamimpact.us_state_labels",   "attribution": "U.S. Census Bureau, TIGER/Line®" },
+    "us_county_labels":  { "type": "vector", "url": "mapbox://teamimpact.us_county_labels",  "attribution": "U.S. Census Bureau, TIGER/Line®" }
   },
   "layers": [
+    {
+      "id": "us_county_borders", "type": "line", "source": "us_county_borders", "source-layer": "us_county_borders",
+      "minzoom": 7,
+      "layout": { "line-cap": "round", "line-join": "round" },
+      "paint": {
+        "line-color": "$theme.border",
+        "line-width": ["interpolate", ["linear"], ["zoom"], 7, 0.3, 16, 1.5],
+        "line-opacity": 0.6
+      }
+    },
+    {
+      "id": "us_state_borders", "type": "line", "source": "us_state_borders", "source-layer": "us_state_borders",
+      "minzoom": 3,
+      "layout": { "line-cap": "round", "line-join": "round" },
+      "paint": {
+        "line-color": "$theme.border",
+        "line-width": ["interpolate", ["linear"], ["zoom"], 3, 0.4, 16, 3]
+      }
+    },
     {
       "id": "lsib_borders", "type": "line", "source": "lsib_borders", "source-layer": "lsib_borders",
       "filter": ["==", ["get", "RANK"], "1"],
@@ -32,6 +55,36 @@
         "line-width": ["interpolate", ["linear"], ["zoom"], 0, 0.35, 16, 3],
         "line-opacity": 0.6,
         "line-dasharray": [0, 2]
+      }
+    },
+    {
+      "id": "us_county_labels", "type": "symbol", "source": "us_county_labels", "source-layer": "us_county_labels",
+      "minzoom": 7,
+      "layout": {
+        "text-field": ["get", "NAMELSAD"],
+        "text-font": ["DIN Pro Regular", "Arial Unicode MS Regular"],
+        "text-max-width": 6,
+        "text-size": ["interpolate", ["linear"], ["zoom"], 7, 9, 10, 12]
+      },
+      "paint": {
+        "text-color": "$theme.label",
+        "text-halo-color": "$theme.label_halo",
+        "text-halo-width": 1.25
+      }
+    },
+    {
+      "id": "us_state_labels", "type": "symbol", "source": "us_state_labels", "source-layer": "us_state_labels",
+      "minzoom": 3,
+      "layout": {
+        "text-field": ["get", "NAME"],
+        "text-font": ["DIN Pro Medium", "Arial Unicode MS Regular"],
+        "text-max-width": 6,
+        "text-size": ["interpolate", ["linear"], ["zoom"], 3, 9, 9, 16]
+      },
+      "paint": {
+        "text-color": "$theme.label",
+        "text-halo-color": "$theme.label_halo",
+        "text-halo-width": 1.25
       }
     },
     {

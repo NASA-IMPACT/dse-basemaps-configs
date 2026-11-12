@@ -918,7 +918,8 @@
             14
           ]
         ],
-        "text-transform": "uppercase"
+        "text-transform": "uppercase",
+        "visibility": "none"
       },
       "maxzoom": 9,
       "metadata": {

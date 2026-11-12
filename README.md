@@ -87,8 +87,9 @@ the published style, so Studio shows what is live.
 
 ### Add a base
 
-1. Write `bases/<base>.json`: basemap layers only, with country borders and
-   country labels hidden.  Leave out `sprite`: no base layer shows an icon.
+1. Write `bases/<base>.json`: basemap layers only, with country borders,
+   country labels and state labels hidden.  Leave out `sprite`: no base layer
+   shows an icon.
 2. For a new look, add a theme to `shared/themes.json` with the same colour keys
    as `light`.
 3. Commit `bases/<base>.json` and `shared/themes.json`.
@@ -194,6 +195,11 @@ the recipe if it came first.  The live tileset changes only at publish.
 - Border labels: `LABEL` along `RANK` "2" and "3" lines from zoom 5, as State's
   LSIB guide requires where the scale allows.  Lines without `LABEL` stay
   unlabelled; never label from `NOTES`, `RANK` or the country codes.
-- The basemap's own country borders and country names are hidden; its
-  major-city labels stay.
+- US borders: solid lines, state borders from zoom 3 and fainter county
+  borders from zoom 7, both under the LSIB lines.
+- US labels: TIGER `NAME` for states from zoom 3 and `NAMELSAD` for counties
+  from zoom 7, so a county and a city with the same name stay apart
+  ("Baltimore County", "Baltimore city").
+- The basemap's own country borders, country names and state names are
+  hidden; its major-city labels stay.
 - Borders go under the basemap's labels; country labels go on top.
