@@ -14,8 +14,8 @@ Mapbox; `bases/` are parts, not styles.
 |-----------------------|--------------------------------------------------------------------------------|
 | `styles.json`         | Each live style: Mapbox style ID, basemap, theme                               |
 | `overrides/`          | Optional `<style>.json` per style: layer changes for that style only           |
-| `data/*.geojsonl`     | Border lines and label points from State's World Polygons (Git LFS)            |
-| `data/recipes/`       | Mapbox Tiling Service recipes for the `lsib_borders` and `wp_labels` tilesets  |
+| `data/*.geojsonl`     | Border lines and label points from World Polygons and TIGER/Line (Git LFS)     |
+| `data/recipes/`       | Mapbox Tiling Service recipe for each `data/*.geojsonl` tileset                |
 | `shared/overlay.json` | Border and label layers, written once; colours are `$theme.<key>` placeholders |
 | `shared/themes.json`  | Colours per look                                                               |
 | `bases/`              | Basemap-only style JSON, one per look; the only copy, not a Mapbox style       |
@@ -44,11 +44,11 @@ Mapbox; `bases/` are parts, not styles.
    MAPBOX_TOKEN=<token>
    ```
 
-   | Script                   | Token scopes                                       |
-   |--------------------------|----------------------------------------------------|
-   | `upload.py`              | `tilesets:read`, `tilesets:write`, `tilesets:list` |
-   | `push.py`, `create.py`   | `styles:read`, `styles:write`                      |
-   | `build.py`, `extract.py` | none                                               |
+   | Script                                    | Token scopes                                       |
+   |-------------------------------------------|----------------------------------------------------|
+   | `upload.py`                               | `tilesets:read`, `tilesets:write`, `tilesets:list` |
+   | `push.py`, `create.py`                    | `styles:read`, `styles:write`                      |
+   | `build.py`, `extract.py`, `extract_us.py` | none                                               |
 
 Every script stops at the first error and exits with an error code.
 
@@ -122,14 +122,18 @@ Do not edit a live style in Studio; the next push overwrites it.
 
 ## Data
 
-| File                         | Made from        | Holds                                                       |
-|------------------------------|------------------|-------------------------------------------------------------|
-| `data/lsib_borders.geojsonl` | `DoS_LSIB_<ver>` | Every border line, all fields                               |
-| `data/wp_labels.geojsonl`    | `DoS_WP_<ver>`   | One polylabel point per `Map_Label`, on its largest polygon |
+| File                              | Made from              | Holds                                                         |
+|-----------------------------------|------------------------|---------------------------------------------------------------|
+| `data/lsib_borders.geojsonl`      | `DoS_LSIB_<ver>`       | Every border line, all fields                                 |
+| `data/wp_labels.geojsonl`         | `DoS_WP_<ver>`         | One polylabel point per `Map_Label`, on its largest polygon   |
+| `data/us_state_borders.geojsonl`  | `tl_<year>_us_state`   | One line per pair of US states that share an edge             |
+| `data/us_county_borders.geojsonl` | `tl_<year>_us_county`  | One line per pair of counties in one state that share an edge |
+| `data/us_state_labels.geojsonl`   | `tl_<year>_us_state`   | Census internal point per state and DC                        |
+| `data/us_county_labels.geojsonl`  | `tl_<year>_us_county`  | Census internal point per county, territories included        |
 
-Current data: World Polygons v11.4 BETA (24 Feb 2025).  `<name>` is the same for
-the file, recipe `data/recipes/<name>.json`, tileset source `teamimpact/<name>`,
-tileset `teamimpact.<name>` and `source-layer`.
+Current data: World Polygons v11.4 BETA (24 Feb 2025); Census TIGER/Line 2026.
+`<name>` is the same for the file, recipe `data/recipes/<name>.json`, tileset
+source `teamimpact/<name>`, tileset `teamimpact.<name>` and `source-layer`.
 
 ### Get
 
@@ -144,8 +148,23 @@ curl -L --create-dirs -o downloads/WorldPolygons.zip https://data.geodata.state.
 uv run scripts/extract.py
 ```
 
-The download is 2.4 GB.  Update the "Current data" line above, then commit it
-with the changed `data/*.geojsonl`.
+The download is 2.4 GB.
+
+Only edges shared by two states, or by two counties in one state, are kept:
+coastlines and the Canada and Mexico borders stay LSIB's.  Lines across lakes
+and bays (Lake Michigan, Chesapeake Bay) are the boundaries Census records and
+are kept.  Census boundaries are for statistics, not legal land descriptions.
+
+Download the latest States (and equivalent) and Counties (and equivalent)
+shapefiles from [TIGER/Line Shapefiles](https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html)
+into `downloads/`, then run:
+
+```sh
+uv run scripts/extract_us.py
+```
+
+After either, update the "Current data" line above, then commit it with the
+changed `data/*.geojsonl`.
 
 ### Upload
 

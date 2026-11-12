@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "layers": {
+    "us_state_labels": {
+      "source": "mapbox://tileset-source/teamimpact/us_state_labels",
+      "minzoom": 3,
+      "maxzoom": 10,
+      "features": { "attributes": { "allowed_output": ["NAME", "STUSPS"] } }
+    }
+  }
+}

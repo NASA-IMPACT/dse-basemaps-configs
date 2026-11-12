@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "layers": {
+    "us_state_borders": {
+      "source": "mapbox://tileset-source/teamimpact/us_state_borders",
+      "minzoom": 3,
+      "maxzoom": 10,
+      "features": { "attributes": { "allowed_output": ["STUSPS"] } }
+    }
+  }
+}

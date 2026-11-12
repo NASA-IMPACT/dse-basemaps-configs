@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "layers": {
+    "us_county_borders": {
+      "source": "mapbox://tileset-source/teamimpact/us_county_borders",
+      "minzoom": 6,
+      "maxzoom": 10,
+      "features": { "attributes": { "allowed_output": ["GEOID"] } }
+    }
+  }
+}
