@@ -67,7 +67,7 @@ from the base; a `fog` in the theme replaces it.
 ### Push
 
 ```sh
-uv run scripts/push.py <style>
+uv run scripts/push.py <style> [style …]
 ```
 
 Builds and validates the style first, so the push always matches the current
@@ -169,15 +169,14 @@ changed `data/*.geojsonl`.
 ### Upload
 
 ```sh
-uv run scripts/upload.py [name …]
+uv run scripts/upload.py <name> [name …]
 ```
 
 Replaces tileset `teamimpact.<name>` in place and waits for the build.  Each
 upload is billed.
 
 Name only the datasets that changed, e.g. `uv run scripts/upload.py wp_labels`.
-With no name it rebuilds every dataset, changed or not, and each rebuild is
-billed.
+With no name it stops, so nothing in Mapbox is replaced by accident.
 
 The source is uploaded before the recipe is validated: Mapbox's recipe check
 also checks that the recipe's source exists, so on a first run it would reject

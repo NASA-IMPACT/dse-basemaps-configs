@@ -81,8 +81,10 @@ def upload(name):
 
 
 def main():
-    names = sys.argv[1:] or sorted(p.stem for p in (ROOT / "data/recipes").glob("*.json"))
-    for name in names:
+    if len(sys.argv) < 2:
+        print("usage: uv run scripts/upload.py <name> [name …]", file=sys.stderr)
+        sys.exit(1)
+    for name in sys.argv[1:]:
         upload(name)
 
 

@@ -42,8 +42,10 @@ def push(name):
 
 
 def main():
-    names = sys.argv[1:] or list(load_json(ROOT / "styles.json"))
-    for name in names:
+    if len(sys.argv) < 2:
+        print("usage: uv run scripts/push.py <style> [style …]", file=sys.stderr)
+        sys.exit(1)
+    for name in sys.argv[1:]:
         push(name)
 
 
