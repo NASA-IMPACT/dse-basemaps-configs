@@ -1,221 +1,251 @@
 # dse-basemaps-configs
 
-Master copy of the team's Mapbox basemap styles and the boundary and
-label data they share.  Git holds every part of every style once; `build.py`
-combines them and `push.py` sends the full styles to Mapbox.
+This repository is the master copy of the team's Mapbox basemap styles and of
+the border and label data they share.  Each style is assembled from parts kept
+in Git and then pushed to the `teamimpact` Mapbox account.  Apps load the
+styles from Mapbox (`mapbox://styles/teamimpact/<id>`), never from this
+repository.
 
-Apps load the built styles from Mapbox by URL (`mapbox://styles/teamimpact/<id>`);
-nothing loads from this repository.  Only the styles in `styles.json` exist in
-Mapbox; `bases/` are parts, not styles.
+## How it fits together
 
-## Layout
+```
+ data/*.geojsonl ──upload.py──▶ Mapbox tilesets (teamimpact.<name>)
+                                        ▲ referenced as sources by
+ bases/<base>.json ─┐                   │
+ shared/overlay.json ┼─ build.py ─▶ build/<style>.json ─push.py─▶ Mapbox style <id>
+ overrides/<style>   │
+ shared/themes.json ─┘   (which base + theme: styles.json)
+```
 
-| Path                  | Holds                                                                          |
-|-----------------------|--------------------------------------------------------------------------------|
-| `styles.json`         | Each live style: Mapbox style ID, basemap, theme                               |
-| `overrides/`          | Optional `<style>.json` per style: layer changes for that style only           |
-| `data/*.geojsonl`     | Border lines and label points from World Polygons and TIGER/Line (Git LFS)     |
-| `data/recipes/`       | Mapbox Tiling Service recipe for each `data/*.geojsonl` tileset                |
-| `shared/overlay.json` | Border and label layers, written once; colours are `$theme.<key>` placeholders |
-| `shared/themes.json`  | Colours per look                                                               |
-| `bases/`              | Basemap-only style JSON, one per look; the only copy, not a Mapbox style       |
-| `scripts/`            | Install; extract and upload data; build, create and push styles                |
+The repository runs two independent pipelines:
+
+- **Data** turns border and label geometry into Mapbox tilesets.  It changes
+  rarely, usually when a source publishes a new release.
+- **Styles** combine the JSON parts into a full style.  They change whenever
+  the look of the map changes.
+
+A style refers to its tilesets only by URL, so pushing a style never
+re-uploads data, and uploading data never changes a style.
+
+## What's in the repo
+
+| Path                   | What it is                                                                                         |
+|------------------------|----------------------------------------------------------------------------------------------------|
+| `styles.json`          | The live styles, each with its Mapbox `id`, `base` and `theme`; only these exist in Mapbox         |
+| `bases/<base>.json`    | The basemap layers (land, water, roads, city labels) for one look; a part, not a Mapbox style      |
+| `shared/overlay.json`  | Our border and label sources and layers, written once and shared by every style                    |
+| `shared/themes.json`   | For each look, the `colors` that fill `$theme.<key>`, plus optional `base_paint` and `fog`         |
+| `overrides/`           | An optional `<style>.json` with layer changes for that one style                                   |
+| `data/*.geojsonl`      | The border lines and label points, stored in Git LFS                                               |
+| `data/recipes/`        | The Mapbox Tiling Service recipe for each dataset, which sets its zooms and the attributes it keeps |
+| `scripts/`             | `bootstrap.sh` for setup, `extract.py` and `extract_us.py` for data, `upload.py`, `build.py`, `push.py` and `create.py` |
+| `build/`, `downloads/` | Generated files, ignored by Git                                                                    |
+
+A dataset's `<name>` is the same everywhere it appears: in
+`data/<name>.geojsonl`, in `data/recipes/<name>.json`, in the tileset
+`teamimpact.<name>`, and as the overlay's source key and `source-layer`.
 
 ## Setup
 
-1. Install `git-lfs`, `uv`, Node.js, `jq`, `curl` and `unzip`. On macOS:
-
-   ```sh
-   brew install git-lfs uv node jq
-   ```
-
-2. Set up Git LFS for this clone and install the Python packages and the style
-   validator:
-
-   ```sh
-   ./scripts/bootstrap.sh
-   ```
-
-3. For the Mapbox scripts, create a token in the `teamimpact` account at
+1. Install `git-lfs`, `uv`, Node.js, `jq`, `curl` and `unzip`.  On macOS,
+   `brew install git-lfs uv node jq` covers the ones that are missing.
+2. Run `./scripts/bootstrap.sh` to set up Git LFS, the Python packages and the
+   style validator, then run `git lfs pull` to fetch the data.
+3. The scripts that talk to Mapbox need a token.  Create one in the
+   `teamimpact` account at
    [Access tokens](https://account.mapbox.com/access-tokens/) with the scopes
-   below (it is shown only once), and put it in `.env` (gitignored):
+   below, and put it in `.env` (which Git ignores) as `MAPBOX_TOKEN=<token>`.
 
-   ```sh
-   MAPBOX_TOKEN=<token>
-   ```
+   | Script                 | Token scopes                                       |
+   |------------------------|----------------------------------------------------|
+   | `push.py`, `create.py` | `styles:read`, `styles:write`                      |
+   | `upload.py`            | `tilesets:read`, `tilesets:write`, `tilesets:list` |
+   | the others             | none                                               |
 
-   | Script                                    | Token scopes                                       |
-   |-------------------------------------------|----------------------------------------------------|
-   | `upload.py`                               | `tilesets:read`, `tilesets:write`, `tilesets:list` |
-   | `push.py`, `create.py`                    | `styles:read`, `styles:write`                      |
-   | `build.py`, `extract.py`, `extract_us.py` | none                                               |
+Every script prints one line per step and stops at the first error.
 
-Every script stops at the first error and exits with an error code.
-
-## Styles
-
-### Build
+## Building a style
 
 ```sh
-uv run scripts/build.py [style …]
+uv run scripts/build.py [style …]     # builds every style if none is named; writes build/<style>.json
+uv run scripts/push.py <style> […]    # builds, then replaces the Studio draft and the published style
 ```
 
-Merges the base and `shared/overlay.json`, applies the style's overrides and
-then the theme colours, validates, and writes `build/<style>.json`.  Fog comes
-from the base; a `fog` in the theme replaces it.
+`build.py` works through these steps in order:
 
-### Push
+1. It **loads** the style's entry in `styles.json`, its base, the overlay, its
+   theme and its overrides, if it has any.
+2. It **merges** the base and the overlay.  Overlay line layers go just below
+   the base's first label (symbol) layer, and overlay symbol layers go on top
+   of everything.  A source or layer ID that appears in both is an error.
+3. It **applies the overrides** by layer ID.  `layout` and `paint` are merged
+   into the layer, and any other key (`filter`, `minzoom`, …) replaces it.
+4. It **applies the theme**.  Every `"$theme.<key>"` string becomes that
+   theme's colour, `base_paint` merges paint into base layers by ID, and a
+   `fog` in the theme replaces the base's fog.
+5. It **checks** that the style is version 8, has at most 15 sources and is no
+   larger than 1 MB, which are Mapbox's limits.
+6. It **validates** the style with `@mapbox/mapbox-gl-style-spec`.
+7. It **writes** `build/<style>.json`.
 
-```sh
-uv run scripts/push.py <style> [style …]
+The resulting layer order, from bottom to top, looks like this for `dse-test`:
+
+```
+base fills/lines  →  admin-2/1/0 boundaries  →  base labels  →  admin-2/1/0 labels
 ```
 
-Builds and validates the style first, so the push always matches the current
-parts; if the build fails, nothing is sent.  Replaces both the Studio draft and
-the published style, so Studio shows what is live.
+Push every change to the test styles (`dse-test`, `dse-dark-test` and
+`dse-satellite-test`) first, check each one in Studio, and only then push the
+live styles.  Never edit a live style in Studio, because the next push
+overwrites it.
 
-### Create
+## Layers
 
-1. Add the style to `styles.json` with a `base` and a `theme`, no `id`.
-2. Run:
+Layer IDs follow the pattern `admin-<level>-<kind>`, where level 0 is a
+country, 1 a US state and 2 a US county, and the kind is `boundary` or
+`label`.  An app can toggle a whole level by its prefix (for example
+`admin-1-`) and a kind by its suffix.
 
-   ```sh
-   uv run scripts/create.py <style>
-   ```
+| Layer ID                        | Source              | Shows                                         | Zoom |
+|---------------------------------|---------------------|-----------------------------------------------|------|
+| `admin-0-boundary-solid`        | `lsib_borders`      | International boundaries (`RANK` "1")         | all  |
+| `admin-0-boundary-dotted`       | `lsib_borders`      | Other lines of separation (`RANK` "2")        | all  |
+| `admin-0-boundary-dotted-faint` | `lsib_borders`      | Special lines (`RANK` "3"), thinner and fainter | all |
+| `admin-0-boundary-label`        | `lsib_borders`      | `LABEL` text along Rank 2 and 3 lines         | 5+   |
+| `admin-0-label`                 | `wp_labels`         | Country and area names, sized by `US_Recog`   | 1–10 |
+| `admin-1-boundary`              | `us_state_borders`  | US state borders                              | 3+   |
+| `admin-1-label`                 | `us_state_labels`   | State `NAME`                                  | 3+   |
+| `admin-2-boundary`              | `us_county_borders` | County borders, fainter than state borders    | 7+   |
+| `admin-2-label`                 | `us_county_labels`  | County `NAMELSAD`, e.g. "Baltimore County"    | 7+   |
 
-3. Commit `styles.json`; `create.py` wrote the new `id` into it.
+Each base hides its own `country-label` and `state-label` so that ours
+replace them, while its city labels stay.  Every overlay source names its
+provider in `attribution`, which Mapbox shows in the map's credits; Census
+requires the "U.S. Census Bureau" credit for TIGER/Line data.
 
-### Add a base
+State's LSIB guidance sets a few rules, and edits should keep them:
 
-1. Write `bases/<base>.json`: basemap layers only, with country borders,
-   country labels and state labels hidden.  Leave out `sprite`: no base layer
-   shows an icon.
-2. For a new look, add a theme to `shared/themes.json` with the same colour keys
-   as `light`.
-3. Commit `bases/<base>.json` and `shared/themes.json`.
+- Rank 3 lines must stay visually subordinate to Ranks 1 and 2.  `RANK` is
+  stored as text, so filters must match `"2"`, not `2`.
+- Country labels use `Map_Label` only, with no `WP_Name` fallback, and keep
+  its case: capitals mark independent states, so do not add `text-transform`.
+- Border labels come only from `LABEL`, never from `NOTES`, `RANK` or the
+  country codes.
 
-### Change
+## How do I…
 
-| To change               | Edit                       | Then push              |
-|-------------------------|----------------------------|------------------------|
-| Borders or labels       | `shared/overlay.json`      | every style            |
-| Colours                 | `shared/themes.json`       | styles with that theme |
-| A style's base or theme | its entry in `styles.json` | that style             |
-| A basemap               | `bases/<base>.json`        | styles on that base    |
-| One style only          | `overrides/<style>.json`   | that style             |
+| Want to                                | Edit                                 | Then                         |
+|----------------------------------------|--------------------------------------|------------------------------|
+| Restyle a border or label (all styles) | the layer in `shared/overlay.json`   | push every style             |
+| Change colours for a look              | `colors` in `shared/themes.json`     | push styles using that theme |
+| Recolour a basemap layer for a look    | `base_paint` in `shared/themes.json` | push styles using that theme |
+| Change a basemap (water, roads, …)     | `bases/<base>.json`                  | push styles on that base     |
+| Tweak one style only                   | `overrides/<style>.json`             | push that style              |
+| Switch a style's base or theme         | its entry in `styles.json`           | push that style              |
 
-Overrides are keyed by layer ID: `layout` and `paint` merge into the layer, any
-other key (`filter`, `minzoom`, …) replaces it, and `$theme.<key>` colours work.
-For example, `overrides/dse-test.json`:
+In each case, push with `uv run scripts/push.py <style> […]` and then commit.
+
+For example, `overrides/dse-test.json` hides the labels of small towns:
 
 ```json
-{
-  "state-label": { "layout": { "visibility": "none" } }
-}
+{ "settlement-minor-label": { "layout": { "visibility": "none" } } }
 ```
 
-Do not edit a live style in Studio; the next push overwrites it.
+### Add a layer from existing data
 
-### Delete
+Add a layer object to `shared/overlay.json` that uses one of the existing
+sources, name it following `admin-<level>-<kind>`, and use `"$theme.<key>"`
+for its colours.  Any attribute the layer reads must be listed in the recipe's
+`allowed_output`, and its `minzoom` should not be lower than the recipe's.  If
+it needs an attribute the tileset drops, add the attribute to the recipe and
+re-upload the dataset as described below.  Then build and push every style.
 
-1. Delete the style in Mapbox Studio.
-2. Remove its entry from `styles.json` and commit.
+### Add a new dataset
+
+1. Write `data/<name>.geojsonl`, with one GeoJSON feature per line in
+   EPSG:4326.  Ideally it comes from a function in `extract.py` or
+   `extract_us.py`, so that it can be regenerated.  Git LFS stores it
+   automatically.
+2. Write `data/recipes/<name>.json` by copying an existing recipe.  It needs
+   one layer named `<name>`, the source
+   `mapbox://tileset-source/teamimpact/<name>`, its zooms, and the attributes
+   to keep in `allowed_output`.
+3. Run `uv run scripts/upload.py <name>`.  Each upload is billed.
+4. Add a source `<name>` to `shared/overlay.json`, with
+   `"url": "mapbox://teamimpact.<name>"` and an `attribution`, and add its
+   layers.  Keep in mind that a style may have at most 15 sources.
+5. Build and push every style, then commit.
+
+### Refresh data from a new release
+
+Only the datasets that changed need to be re-uploaded, and the styles do not
+need to be pushed again.
+
+- **World Polygons and LSIB** come in one 2.4 GB download:
+
+  ```sh
+  curl -L --create-dirs -o downloads/WorldPolygons.zip https://data.geodata.state.gov/WorldPolygons.zip
+  uv run scripts/extract.py
+  uv run scripts/upload.py lsib_borders wp_labels
+  ```
+
+- **US states and counties** come from the latest States and Counties
+  shapefiles on the
+  [TIGER/Line](https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html)
+  page.  Save `tl_<year>_us_state.zip` and `tl_<year>_us_county.zip` into
+  `downloads/` under their own names.  The script expects exactly one zip of
+  each kind, so delete an older year's zips first.  Then run:
+
+  ```sh
+  uv run scripts/extract_us.py
+  uv run scripts/upload.py us_state_borders us_county_borders us_state_labels us_county_labels
+  ```
+
+Afterwards, update "Current data" below and commit it together with the
+changed `data/*.geojsonl`.
+
+`upload.py` replaces the tileset `teamimpact.<name>` in place and waits for it
+to publish.  It refuses to run without a name, so nothing is replaced by
+accident.
+
+### Add a style
+
+1. Add `"<style>": { "base": "...", "theme": "..." }` to `styles.json`, without
+   an `id`.
+2. Run `uv run scripts/create.py <style>`.  It builds the style, creates it in
+   Mapbox and writes the new `id` into `styles.json`.
+3. Commit `styles.json`, along with `overrides/<style>.json` if the style has
+   one.
+
+### Add a base for a new look
+
+1. Export the basemap from Studio into `bases/<base>.json`.  Keep only the
+   basemap layers, hide `country-label` and `state-label`, leave out `sprite`,
+   and make sure no source or layer ID clashes with the overlay.
+2. Add a theme to `shared/themes.json` with the same `colors` keys as `light`.
+3. Add a style that uses it, as described above.
+
+### Delete a style
+
+Delete the style in Mapbox Studio, remove its entry from `styles.json`, and
+commit.
 
 ## Data
 
-| File                              | Made from              | Holds                                                         |
-|-----------------------------------|------------------------|---------------------------------------------------------------|
-| `data/lsib_borders.geojsonl`      | `DoS_LSIB_<ver>`       | Every border line, all fields                                 |
-| `data/wp_labels.geojsonl`         | `DoS_WP_<ver>`         | One polylabel point per `Map_Label`, on its largest polygon   |
-| `data/us_state_borders.geojsonl`  | `tl_<year>_us_state`   | One line per pair of US states that share an edge             |
-| `data/us_county_borders.geojsonl` | `tl_<year>_us_county`  | One line per pair of counties in one state that share an edge |
-| `data/us_state_labels.geojsonl`   | `tl_<year>_us_state`   | Census internal point per state and DC                        |
-| `data/us_county_labels.geojsonl`  | `tl_<year>_us_county`  | Census internal point per county, territories included        |
+| Dataset             | Made from             | Holds                                                         |
+|---------------------|-----------------------|---------------------------------------------------------------|
+| `lsib_borders`      | `DoS_LSIB_<ver>`      | Every LSIB border line                                        |
+| `wp_labels`         | `DoS_WP_<ver>`        | One polylabel point per `Map_Label`, on its largest polygon   |
+| `us_state_borders`  | `tl_<year>_us_state`  | One line per pair of states that share an edge                |
+| `us_county_borders` | `tl_<year>_us_county` | One line per pair of counties in one state that share an edge |
+| `us_state_labels`   | `tl_<year>_us_state`  | The Census internal point of each state and DC                |
+| `us_county_labels`  | `tl_<year>_us_county` | The Census internal point of each county, territories included |
 
-Current data: World Polygons v11.4 BETA (24 Feb 2025); Census TIGER/Line 2026.
-`<name>` is the same for the file, recipe `data/recipes/<name>.json`, tileset
-source `teamimpact/<name>`, tileset `teamimpact.<name>` and `source-layer`.
+**Current data:** World Polygons v11.4 BETA (24 Feb 2025) and Census
+TIGER/Line 2026.
 
-### Get
-
-```sh
-git lfs pull
-```
-
-### Recreate from a new release
-
-```sh
-curl -L --create-dirs -o downloads/WorldPolygons.zip https://data.geodata.state.gov/WorldPolygons.zip
-uv run scripts/extract.py
-```
-
-The download is 2.4 GB.
-
-Only edges shared by two states, or by two counties in one state, are kept:
-coastlines and the Canada and Mexico borders stay LSIB's.  Lines across lakes
-and bays (Lake Michigan, Chesapeake Bay) are the boundaries Census records and
-are kept.  Census boundaries are for statistics, not legal land descriptions.
-
-Download the latest States (and equivalent) and Counties (and equivalent)
-shapefiles from [TIGER/Line Shapefiles](https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html)
-into `downloads/`, then run:
-
-```sh
-uv run scripts/extract_us.py
-```
-
-After either, update the "Current data" line above, then commit it with the
-changed `data/*.geojsonl`.
-
-### Upload
-
-```sh
-uv run scripts/upload.py <name> [name …]
-```
-
-Replaces tileset `teamimpact.<name>` in place and waits for the build.  Each
-upload is billed.
-
-Name only the datasets that changed, e.g. `uv run scripts/upload.py wp_labels`.
-With no name it stops, so nothing in Mapbox is replaced by accident.
-
-The source is uploaded before the recipe is validated: Mapbox's recipe check
-also checks that the recipe's source exists, so on a first run it would reject
-the recipe if it came first.  The live tileset changes only at publish.
-
-## Borders and labels
-
-Layer IDs follow `admin-<level>-<kind>`: level 0 is a country, 1 a state, 2 a
-county; kind is `boundary` or `label`.  Apps toggle a level by its prefix
-(`admin-1-`) and a kind by its suffix.
-
-| Layer ID                        | Shows                                        |
-|---------------------------------|----------------------------------------------|
-| `admin-0-boundary-solid`        | International boundaries (LSIB Rank 1)       |
-| `admin-0-boundary-dotted`       | Other lines of international separation (2)  |
-| `admin-0-boundary-dotted-faint` | Special lines (3)                            |
-| `admin-0-boundary-label`        | `LABEL` text along Rank 2 and 3 lines        |
-| `admin-0-label`                 | Country and area names                       |
-| `admin-1-boundary`              | US state borders                             |
-| `admin-1-label`                 | US state names                               |
-| `admin-2-boundary`              | US county borders                            |
-| `admin-2-label`                 | US county names                              |
-
-- Borders: solid line for `RANK` "1", dotted for `RANK` "2" and "3", with "3"
-  in its own layer, thinner and fainter on every style: State's guide requires
-  Rank 3 to be subordinate to Ranks 1 and 2.  `RANK` is text, so match `"2"`, not `2`.
-- Labels use World Polygons `Map_Label` only (no `WP_Name` fallback), on one
-  polylabel point per label (a label on several polygons goes on the largest),
-  sized by `US_Recog`, from zoom 1 to 10.  Keep `Map_Label`'s case: capitals
-  mark independent states, so do not add `text-transform`.
-- Border labels: `LABEL` along `RANK` "2" and "3" lines from zoom 5, as State's
-  LSIB guide requires where the scale allows.  Lines without `LABEL` stay
-  unlabelled; never label from `NOTES`, `RANK` or the country codes.
-- US borders: solid lines, state borders from zoom 3 and fainter county
-  borders from zoom 7, both under the LSIB lines.
-- US labels: TIGER `NAME` for states from zoom 3 and `NAMELSAD` for counties
-  from zoom 7, so a county and a city with the same name stay apart
-  ("Baltimore County", "Baltimore city").
-- The basemap's own country borders, country names and state names are
-  hidden; its major-city labels stay.
-- Borders go under the basemap's labels; country labels go on top.
+The US border files keep only the edges shared by two states, or by two
+counties in the same state, so coastlines and the Canada and Mexico borders
+come from LSIB instead.  Lines across lakes and bays are kept, because they
+are the boundaries Census records; Census boundaries serve statistics and are
+not legal land descriptions.
