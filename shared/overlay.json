@@ -9,7 +9,7 @@
   },
   "layers": [
     {
-      "id": "us_county_borders", "type": "line", "source": "us_county_borders", "source-layer": "us_county_borders",
+      "id": "admin-2-boundary", "type": "line", "source": "us_county_borders", "source-layer": "us_county_borders",
       "minzoom": 7,
       "layout": { "line-cap": "round", "line-join": "round" },
       "paint": {
@@ -19,7 +19,7 @@
       }
     },
     {
-      "id": "us_state_borders", "type": "line", "source": "us_state_borders", "source-layer": "us_state_borders",
+      "id": "admin-1-boundary", "type": "line", "source": "us_state_borders", "source-layer": "us_state_borders",
       "minzoom": 3,
       "layout": { "line-cap": "round", "line-join": "round" },
       "paint": {
@@ -28,7 +28,7 @@
       }
     },
     {
-      "id": "lsib_borders", "type": "line", "source": "lsib_borders", "source-layer": "lsib_borders",
+      "id": "admin-0-boundary-solid", "type": "line", "source": "lsib_borders", "source-layer": "lsib_borders",
       "filter": ["==", ["get", "RANK"], "1"],
       "layout": { "line-cap": "round", "line-join": "round" },
       "paint": {
@@ -37,7 +37,7 @@
       }
     },
     {
-      "id": "lsib_borders_dotted", "type": "line", "source": "lsib_borders", "source-layer": "lsib_borders",
+      "id": "admin-0-boundary-dotted", "type": "line", "source": "lsib_borders", "source-layer": "lsib_borders",
       "filter": ["==", ["get", "RANK"], "2"],
       "layout": { "line-cap": "round", "line-join": "round" },
       "paint": {
@@ -47,7 +47,7 @@
       }
     },
     {
-      "id": "lsib_borders_rank3", "type": "line", "source": "lsib_borders", "source-layer": "lsib_borders",
+      "id": "admin-0-boundary-dotted-faint", "type": "line", "source": "lsib_borders", "source-layer": "lsib_borders",
       "filter": ["==", ["get", "RANK"], "3"],
       "layout": { "line-cap": "round", "line-join": "round" },
       "paint": {
@@ -58,7 +58,7 @@
       }
     },
     {
-      "id": "us_county_labels", "type": "symbol", "source": "us_county_labels", "source-layer": "us_county_labels",
+      "id": "admin-2-label", "type": "symbol", "source": "us_county_labels", "source-layer": "us_county_labels",
       "minzoom": 7,
       "layout": {
         "text-field": ["get", "NAMELSAD"],
@@ -73,7 +73,7 @@
       }
     },
     {
-      "id": "us_state_labels", "type": "symbol", "source": "us_state_labels", "source-layer": "us_state_labels",
+      "id": "admin-1-label", "type": "symbol", "source": "us_state_labels", "source-layer": "us_state_labels",
       "minzoom": 3,
       "layout": {
         "text-field": ["get", "NAME"],
@@ -88,7 +88,7 @@
       }
     },
     {
-      "id": "lsib_border_labels", "type": "symbol", "source": "lsib_borders", "source-layer": "lsib_borders",
+      "id": "admin-0-boundary-label", "type": "symbol", "source": "lsib_borders", "source-layer": "lsib_borders",
       "minzoom": 5,
       "filter": ["all", ["has", "LABEL"], ["match", ["get", "RANK"], ["2", "3"], true, false]],
       "layout": {
@@ -106,7 +106,7 @@
       }
     },
     {
-      "id": "wp_labels", "type": "symbol", "source": "wp_labels", "source-layer": "wp_labels",
+      "id": "admin-0-label", "type": "symbol", "source": "wp_labels", "source-layer": "wp_labels",
       "minzoom": 1, "maxzoom": 10,
       "layout": {
         "text-field": ["get", "Map_Label"],

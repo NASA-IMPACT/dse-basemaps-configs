@@ -1,11 +1,11 @@
 {
-  "lsib_borders": {
+  "admin-0-boundary-solid": {
     "paint": {
       "line-border-color": "rgb(36, 36, 36)",
       "line-border-width": 0.25
     }
   },
-  "lsib_borders_dotted": {
+  "admin-0-boundary-dotted": {
     "paint": {
       "line-border-color": "rgb(36, 36, 36)",
       "line-border-width": 0.25

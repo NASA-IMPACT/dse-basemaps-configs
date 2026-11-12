@@ -185,6 +185,22 @@ the recipe if it came first.  The live tileset changes only at publish.
 
 ## Borders and labels
 
+Layer IDs follow `admin-<level>-<kind>`: level 0 is a country, 1 a state, 2 a
+county; kind is `boundary` or `label`.  Apps toggle a level by its prefix
+(`admin-1-`) and a kind by its suffix.
+
+| Layer ID                        | Shows                                        |
+|---------------------------------|----------------------------------------------|
+| `admin-0-boundary-solid`        | International boundaries (LSIB Rank 1)       |
+| `admin-0-boundary-dotted`       | Other lines of international separation (2)  |
+| `admin-0-boundary-dotted-faint` | Special lines (3)                            |
+| `admin-0-boundary-label`        | `LABEL` text along Rank 2 and 3 lines        |
+| `admin-0-label`                 | Country and area names                       |
+| `admin-1-boundary`              | US state borders                             |
+| `admin-1-label`                 | US state names                               |
+| `admin-2-boundary`              | US county borders                            |
+| `admin-2-label`                 | US county names                              |
+
 - Borders: solid line for `RANK` "1", dotted for `RANK` "2" and "3", with "3"
   in its own layer, thinner and fainter on every style: State's guide requires
   Rank 3 to be subordinate to Ranks 1 and 2.  `RANK` is text, so match `"2"`, not `2`.
