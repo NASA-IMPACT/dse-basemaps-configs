@@ -1197,36 +1197,6 @@
       "source": "composite",
       "source-layer": "natural_label",
       "type": "symbol"
-    },
-    {
-      "id": "Country border",
-      "layout": {
-        "line-cap": "round",
-        "line-join": "round",
-        "visibility": "none"
-      },
-      "paint": {
-        "line-border-color": "rgb(36, 36, 36)",
-        "line-border-width": 0.25,
-        "line-color": "rgb(211, 206, 197)",
-        "line-width": [
-          "interpolate",
-          [
-            "exponential",
-            1.5
-          ],
-          [
-            "zoom"
-          ],
-          0,
-          2,
-          16,
-          3
-        ]
-      },
-      "source": "composite",
-      "source-layer": "DoS_LSIB_v11_4_24Feb2025.zip-mrv9ck",
-      "type": "line"
     }
   ],
   "metadata": {
@@ -1255,7 +1225,7 @@
   "sources": {
     "composite": {
       "type": "vector",
-      "url": "mapbox://teamimpact.cq8n0s,mapbox.mapbox-streets-v8"
+      "url": "mapbox://mapbox.mapbox-streets-v8"
     },
     "mapbox://mapbox.satellite": {
       "tileSize": 256,

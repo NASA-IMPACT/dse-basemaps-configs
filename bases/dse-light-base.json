@@ -1245,59 +1245,6 @@
       "source": "composite",
       "source-layer": "natural_label",
       "type": "symbol"
-    },
-    {
-      "id": "Country Border",
-      "layout": {
-        "line-cap": "round",
-        "line-join": "round",
-        "visibility": "none"
-      },
-      "paint": {
-        "line-color": [
-          "interpolate",
-          [
-            "linear"
-          ],
-          [
-            "zoom"
-          ],
-          0,
-          "#cacfd8",
-          22,
-          "#cacfd8"
-        ],
-        "line-opacity": [
-          "interpolate",
-          [
-            "linear"
-          ],
-          [
-            "zoom"
-          ],
-          0,
-          1,
-          22,
-          1
-        ],
-        "line-width": [
-          "interpolate",
-          [
-            "exponential",
-            1.5
-          ],
-          [
-            "zoom"
-          ],
-          0,
-          2.5,
-          16,
-          5
-        ]
-      },
-      "source": "composite",
-      "source-layer": "DoS_LSIB_v11_4_24Feb2025.zip-mrv9ck",
-      "type": "line"
     }
   ],
   "metadata": {
@@ -1330,7 +1277,7 @@
   "sources": {
     "composite": {
       "type": "vector",
-      "url": "mapbox://mapbox.mapbox-streets-v8,teamimpact.cq8n0s"
+      "url": "mapbox://mapbox.mapbox-streets-v8"
     }
   },
   "version": 8,

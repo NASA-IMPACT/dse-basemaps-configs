@@ -1268,34 +1268,6 @@
       "type": "symbol"
     },
     {
-      "id": "Country boundry",
-      "layout": {
-        "line-cap": "round",
-        "line-join": "round",
-        "visibility": "none"
-      },
-      "paint": {
-        "line-color": "#393f47",
-        "line-width": [
-          "interpolate",
-          [
-            "exponential",
-            1.5
-          ],
-          [
-            "zoom"
-          ],
-          0,
-          1.5,
-          16,
-          5
-        ]
-      },
-      "source": "composite",
-      "source-layer": "DoS_LSIB_v11_4_24Feb2025.zip-mrv9ck",
-      "type": "line"
-    },
-    {
       "id": "Coastline boundary",
       "layout": {
         "line-cap": "round",
@@ -1355,7 +1327,7 @@
   "sources": {
     "composite": {
       "type": "vector",
-      "url": "mapbox://mapbox.mapbox-streets-v8,teamimpact.cq8n0s,teamimpact.62it9lop"
+      "url": "mapbox://mapbox.mapbox-streets-v8,teamimpact.62it9lop"
     }
   },
   "terrain": null,
