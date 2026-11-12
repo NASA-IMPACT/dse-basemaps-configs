@@ -3,7 +3,7 @@
   "layers": {
     "us_county_labels": {
       "source": "mapbox://tileset-source/teamimpact/us_county_labels",
-      "minzoom": 6,
+      "minzoom": 7,
       "maxzoom": 10,
       "features": { "attributes": { "allowed_output": ["NAME", "NAMELSAD", "STUSPS"] } }
     }
