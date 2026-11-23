@@ -1,8 +1,6 @@
-import os
-
 import requests
 
-from common import ROOT, Fail
+from common import Fail, env
 
 USERNAME = "teamimpact"
 _token = None
@@ -11,16 +9,9 @@ _token = None
 def token():
     global _token
     if _token is None:
-        value = os.environ.get("MAPBOX_TOKEN")
-        env = ROOT / ".env"
-        if not value and env.exists():
-            for line in env.read_text().splitlines():
-                key, _, val = line.partition("=")
-                if key.strip() == "MAPBOX_TOKEN":
-                    value = val.strip().strip("'\"")
-        if not value:
+        _token = env("MAPBOX_TOKEN")
+        if not _token:
             raise Fail("set MAPBOX_TOKEN in the environment or in .env")
-        _token = value
     return _token
 
 

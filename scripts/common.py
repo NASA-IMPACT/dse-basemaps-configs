@@ -1,4 +1,5 @@
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -14,6 +15,18 @@ def rel(path):
         return str(path.relative_to(ROOT))
     except ValueError:
         return str(path)
+
+
+def env(key):
+    """Read key from the environment, falling back to the repo's .env file."""
+    value = os.environ.get(key)
+    path = ROOT / ".env"
+    if not value and path.exists():
+        for line in path.read_text().splitlines():
+            k, _, v = line.partition("=")
+            if k.strip() == key:
+                value = v.strip().strip("'\"")
+    return value or None
 
 
 def load_json(path):

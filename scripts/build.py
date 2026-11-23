@@ -11,7 +11,8 @@ import tempfile
 from common import ROOT, Fail, load_json, step, write_atomic
 
 ACCOUNT_KEYS = ("created", "modified", "id", "owner", "draft", "visibility", "protected")
-THEME_PREFIX = "$theme."
+COLOR_PREFIX = "$color."
+STYLE_KEYS = {"id", "look", "layer_overrides"}
 MAX_SOURCES = 15
 MAX_BYTES = 1_000_000
 VALIDATOR = "@mapbox/mapbox-gl-style-spec@14.33.0"
@@ -24,34 +25,35 @@ def load_parts(name):
     if name not in styles:
         raise Fail(f"no style {name} in styles.json")
     entry = styles[name]
-    missing = {"base", "theme"} - entry.keys()
-    if missing:
-        raise Fail(f"styles.json {name} is missing {sorted(missing)}")
-    base = load_json(ROOT / f"bases/{entry['base']}.json")
-    themes = load_json(ROOT / "shared/themes.json")
-    if entry["theme"] not in themes:
-        raise Fail(f"no theme {entry['theme']} in shared/themes.json")
-    overlay = load_json(ROOT / "shared/overlay.json")
-    overrides_path = ROOT / f"overrides/{name}.json"
-    overrides = load_json(overrides_path) if overrides_path.exists() else {}
-    parts = (base, overlay, themes[entry["theme"]], overrides)
-    return parts, f"bases/{entry['base']}.json, shared/overlay.json, theme {entry['theme']}"
+    if "look" not in entry:
+        raise Fail(f"styles.json {name} has no look; set it to one of the folders in looks/")
+    unknown = entry.keys() - STYLE_KEYS
+    if unknown:
+        raise Fail(f"styles.json {name} has unknown key(s) {sorted(unknown)}; allowed: {sorted(STYLE_KEYS)}")
+    look = ROOT / "looks" / entry["look"]
+    if not look.is_dir():
+        raise Fail(f"no look {entry['look']}: looks/{entry['look']}/ does not exist")
+    basemap = load_json(look / "basemap.json")
+    colors = load_json(look / "admin-colors.json")
+    admin_layers = load_json(ROOT / "admin-layers.json")
+    parts = (basemap, admin_layers, colors, entry.get("layer_overrides", {}))
+    return parts, f"look {entry['look']}, admin-layers.json"
 
 
-def merge(name, base, overlay):
-    style = {k: v for k, v in copy.deepcopy(base).items() if k not in ACCOUNT_KEYS}
+def merge(name, basemap, admin_layers):
+    style = {k: v for k, v in copy.deepcopy(basemap).items() if k not in ACCOUNT_KEYS}
     style["name"] = name
     sources = style.setdefault("sources", {})
     layers = style.setdefault("layers", [])
-    for key, source in overlay.get("sources", {}).items():
+    for key, source in admin_layers.get("sources", {}).items():
         if key in sources:
-            raise Fail(f"source {key} is in both the base and the overlay")
+            raise Fail(f"source {key} is in both the basemap and admin-layers.json")
         sources[key] = copy.deepcopy(source)
     ids = {layer["id"] for layer in layers}
     first_label = next((i for i, layer in enumerate(layers) if layer["type"] == "symbol"), len(layers))
-    for layer in overlay.get("layers", []):
+    for layer in admin_layers.get("layers", []):
         if layer["id"] in ids:
-            raise Fail(f"layer {layer['id']} is in both the base and the overlay")
+            raise Fail(f"layer {layer['id']} is in both the basemap and admin-layers.json")
         if "source" in layer and layer["source"] not in sources:
             raise Fail(f"layer {layer['id']} uses source {layer['source']}, which no source defines")
         ids.add(layer["id"])
@@ -60,15 +62,15 @@ def merge(name, base, overlay):
         else:
             layers.insert(first_label, copy.deepcopy(layer))
             first_label += 1
-    n_overlay = len(overlay.get("layers", []))
-    return style, f"{len(layers) - n_overlay} base + {n_overlay} overlay layers, {len(sources)} sources"
+    n_admin = len(admin_layers.get("layers", []))
+    return style, f"{len(layers) - n_admin} basemap + {n_admin} admin layers, {len(sources)} sources"
 
 
-def apply_overrides(style, overrides):
+def apply_layer_overrides(style, overrides):
     layers = {layer["id"]: layer for layer in style["layers"]}
     for layer_id, override in overrides.items():
         if layer_id not in layers:
-            raise Fail(f"overrides names layer {layer_id}, which the style does not have")
+            raise Fail(f"layer_overrides names layer {layer_id}, which the style does not have")
         layer = layers[layer_id]
         for key, value in copy.deepcopy(override).items():
             if key in ("layout", "paint"):
@@ -78,8 +80,7 @@ def apply_overrides(style, overrides):
     return style, f"{len(overrides)} layer(s)"
 
 
-def apply_theme(style, theme):
-    colors = theme.get("colors", {})
+def fill_colors(style, colors):
     used = set()
 
     def fill(value):
@@ -87,24 +88,16 @@ def apply_theme(style, theme):
             return {k: fill(v) for k, v in value.items()}
         if isinstance(value, list):
             return [fill(v) for v in value]
-        if isinstance(value, str) and value.startswith(THEME_PREFIX):
-            key = value[len(THEME_PREFIX):]
+        if isinstance(value, str) and value.startswith(COLOR_PREFIX):
+            key = value[len(COLOR_PREFIX):]
             if key not in colors:
-                raise Fail(f"{value} has no colour in the theme")
+                raise Fail(f"{value} is not in the look's admin-colors.json")
             used.add(key)
             return colors[key]
         return value
 
     style["layers"] = fill(style["layers"])
-    layers = {layer["id"]: layer for layer in style["layers"]}
-    base_paint = fill(theme.get("base_paint", {}))
-    for layer_id, paint in base_paint.items():
-        if layer_id not in layers:
-            raise Fail(f"base_paint names layer {layer_id}, which the style does not have")
-        layers[layer_id].setdefault("paint", {}).update(paint)
-    if "fog" in theme:
-        style["fog"] = copy.deepcopy(theme["fog"])
-    return style, f"{len(used)} colour(s), {len(base_paint)} base_paint layer(s)"
+    return style, f"{len(used)} colour(s)"
 
 
 def check(style):
@@ -145,12 +138,22 @@ def write(name, text):
     return None, f"build/{name}.json"
 
 
+def assemble(name):
+    """Build the style quietly and without the validator; used by the preview."""
+    (basemap, admin_layers, colors, overrides), _ = load_parts(name)
+    style, _ = merge(name, basemap, admin_layers)
+    style, _ = apply_layer_overrides(style, overrides)
+    style, _ = fill_colors(style, colors)
+    text, _ = check(style)
+    return text
+
+
 def build(name):
     (ROOT / f"build/{name}.json").unlink(missing_ok=True)
-    base, overlay, theme, overrides = step(f"{name} 1/{STEPS}", "load parts", load_parts, name)
-    style = step(f"{name} 2/{STEPS}", "merge", merge, name, base, overlay)
-    style = step(f"{name} 3/{STEPS}", "apply overrides", apply_overrides, style, overrides)
-    style = step(f"{name} 4/{STEPS}", "apply theme", apply_theme, style, theme)
+    basemap, admin_layers, colors, overrides = step(f"{name} 1/{STEPS}", "load parts", load_parts, name)
+    style = step(f"{name} 2/{STEPS}", "merge", merge, name, basemap, admin_layers)
+    style = step(f"{name} 3/{STEPS}", "layer overrides", apply_layer_overrides, style, overrides)
+    style = step(f"{name} 4/{STEPS}", "fill colours", fill_colors, style, colors)
     text = step(f"{name} 5/{STEPS}", "check", check, style)
     step(f"{name} 6/{STEPS}", "validate", validate, name, text)
     step(f"{name} 7/{STEPS}", "write", write, name, text)
