@@ -17,7 +17,7 @@ from urllib.parse import unquote
 import build
 from common import ROOT, Fail, env, load_json
 
-WATCHED = ("styles.json", "bases/*.json", "shared/*.json", "overrides/*.json")
+WATCHED = ("styles.json", "admin-layers.json", "looks/*/*.json")
 GL_JS = "https://api.mapbox.com/mapbox-gl-js/v3.9.0"
 
 
@@ -179,7 +179,7 @@ def main():
         sys.exit(1)
     url = f"http://127.0.0.1:{args.port}/" + (f"?style={args.style}" if args.style else "")
     print(f"previewing at {url}")
-    print("edit styles.json, bases/, shared/ or overrides/ and the map reloads; Ctrl+C to stop")
+    print("edit styles.json, admin-layers.json or looks/ and the map reloads; Ctrl+C to stop")
     if not args.no_open:
         webbrowser.open(url)
     try:

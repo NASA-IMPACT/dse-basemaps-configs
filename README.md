@@ -28,7 +28,7 @@ new mapboxgl.Map({
 
 The borders and names live in private tilesets in the `teamimpact` account,
 so the map needs a public (`pk.`) token from that account.  A token from
-another account loads the base map but not our borders.
+another account loads the basemap but not our borders.
 
 ### Layers you can turn on and off
 
@@ -52,7 +52,7 @@ everything about states, or `admin-*-label` for all our names.
 map.setLayoutProperty("admin-2-boundary", "visibility", "none");
 ```
 
-The base map's own city labels also end in `-label`, so match on the
+The basemap's own city labels also end in `-label`, so match on the
 `admin-` prefix rather than the suffix alone.
 
 ### Credits
@@ -75,44 +75,60 @@ A map has two halves, built and sent to Mapbox separately:
 ```mermaid
 flowchart LR
   src["Data<br/>State Dept, Census"] -- "extract.py, upload.py" --> ts[("Mapbox tileset")]
-  parts["Style parts<br/>base + overlay + theme + override"] -- "push.py" --> st[("Mapbox style")]
+  parts["Style parts<br/>look + admin layers + layer changes"] -- "push.py" --> st[("Mapbox style")]
   ts -- "read by" --> st
   st --> apps["Apps"]
 ```
 
 - The **data** is the border lines and place names.  It changes only when
   the State Department or the Census Bureau publish a new release.
-- The **style** says how everything looks.  It is put together from four
-  parts:
+- The **style** says how everything looks.  A style is **a look plus our
+  admin layers, with optional changes for that one style**:
 
-  | Part         | File                     | What it holds                                                         |
-  |--------------|--------------------------|-----------------------------------------------------------------------|
-  | **base**     | `bases/<base>.json`      | Land, water, roads and city names, exported from Mapbox Studio        |
-  | **overlay**  | `shared/overlay.json`    | Our borders and names; the same in every style                        |
-  | **theme**    | `shared/themes.json`     | The colours for one look (light, dark, satellite)                     |
-  | **override** | `overrides/<style>.json` | Optional tweaks to layers in one style only                           |
+  | Part              | File                              | What it holds                                                   |
+  |-------------------|-----------------------------------|-----------------------------------------------------------------|
+  | **basemap**       | `looks/<look>/basemap.json`       | Land, water, roads and city names, with their colours; exported from Mapbox Studio |
+  | **admin colours** | `looks/<look>/admin-colors.json`  | The colours of our borders and names in this look               |
+  | **admin layers**  | `admin-layers.json`               | Our borders and names; the same in every style                  |
+  | **layer changes** | `layer_changes` in `styles.json`  | Optional changes to any layer, for one style only               |
 
-  `styles.json` lists each style with the base and theme it uses.
+  A **look** (light, dark, satellite) is a folder holding a basemap and its
+  admin colours.  `styles.json` lists each style with its Mapbox `id`, its
+  `look` and any `layer_changes`.
 
 The style points to the data by name, so the two halves never touch: pushing
 a style doesn't upload data, and uploading data doesn't change a style.
+
+### Why the admin colours are separate
+
+The admin layers are written once and shared by every look, so they can't
+hold one fixed colour.  Instead they say `"$color.border"` or
+`"$color.label"`, and each look's `admin-colors.json` supplies the value.
+Keeping these colours out of `basemap.json` also means they survive when the
+basemap is exported from Studio again.
+
+`label` and `label_halo` are copied from the basemap's own label colours so
+our names match its city names.  If you change the basemap's label colours,
+change them in `admin-colors.json` too.
 
 ### How a style is put together
 
 `build.py` (which `push.py` and the preview run for you) does these steps in
 order:
 
-1. Copy the base.
-2. Add the overlay.  Its line layers go just below the base's first label
-   layer, so roads and borders sit under all names.  Its label layers go on
-   top of everything, so our names win when labels collide.
-3. Apply the style's override, if there is one.
-4. Fill in the theme: every `"$theme.<key>"` string anywhere in the style is
-   replaced by `colors.<key>` from the theme.  Then the theme's `base_paint`
-   is merged into base layers (it wins over an override on the same
-   property), and its `fog`, if any, replaces the base's.
+1. Copy the look's basemap.
+2. Add the admin layers.  Their line layers go just below the basemap's
+   first label layer, so roads and borders sit under all names.  Their label
+   layers go on top of everything, so our names win when labels collide.
+3. Apply the style's `layer_changes`, if any.
+4. Replace every `"$color.<key>"` with `<key>` from the look's
+   `admin-colors.json`.
 5. Check the style against Mapbox's limits and its style-spec validator, and
    write it to `build/<style>.json`.
+
+Because layer changes come before step 4, a literal colour in a layer change
+replaces the `$color.` placeholder for that layer, and a layer change can
+also use `"$color.<key>"` itself.
 
 ### Setup
 
@@ -145,9 +161,9 @@ Every script prints one line per step and stops at the first error.
 uv run scripts/preview.py [style]
 ```
 
-This opens the map in your browser at <http://127.0.0.1:8000>.  Edit any
-style part and save: the map rebuilds and reloads within a second, keeping
-where you were looking.  Pick another style from the menu at the top left.
+This opens the map in your browser at <http://127.0.0.1:8000>.  Edit
+`styles.json`, `admin-layers.json` or anything in `looks/` and save: the map
+rebuilds and reloads within a second, keeping where you were looking.  Pick another style from the menu at the top left.
 If a part is broken, the error shows in red at the bottom and the map keeps
 the last good build.
 
@@ -155,36 +171,40 @@ The preview skips the style-spec validator to stay fast; `push.py` runs it.
 
 ### Changing how a map looks
 
-| To change                  | Edit                                 | Affects               |
-|----------------------------|--------------------------------------|-----------------------|
-| Borders or names           | `shared/overlay.json`                | every style           |
-| Colours of a look          | `colors` in `shared/themes.json`     | styles on that theme  |
-| A base layer, for one look | `base_paint` in `shared/themes.json` | styles on that theme  |
-| The basemap                | `bases/<base>.json`                  | styles on that base   |
-| One style only             | `overrides/<style>.json`             | that style            |
-| A style's base or theme    | its entry in `styles.json`           | that style            |
+Pick where to edit by how many styles should change:
 
-To find a layer's ID, look it up in `shared/overlay.json` (our layers) or the
-base file (everything else), or click the layer in Mapbox Studio.
+| Change applies to         | Edit                                              |
+|---------------------------|---------------------------------------------------|
+| Every style               | `admin-layers.json`                               |
+| Every style with one look | `looks/<look>/basemap.json` or `admin-colors.json` |
+| One style                 | `layer_changes` in its entry in `styles.json`     |
 
-### Overrides
+To find a layer's ID, look it up in `admin-layers.json` (our layers) or the
+look's `basemap.json` (everything else), or click the layer in Mapbox Studio.
 
-An override file is keyed by layer ID.  `layout` and `paint` are merged into
+### Layer changes
+
+`layer_changes` is keyed by layer ID and can change any layer in the style,
+from the basemap or the admin layers.  `layout` and `paint` are merged into
 the layer one property at a time; any other key, such as `filter` or
-`minzoom`, replaces the layer's own.  Values can use `"$theme.<key>"`.
+`minzoom`, replaces the layer's own.
 
 Hide a layer:
 
 ```json
-{
-  "settlement-minor-label": { "layout": { "visibility": "none" } }
+"dse-test": {
+  "id": "…",
+  "look": "light",
+  "layer_changes": {
+    "settlement-minor-label": { "layout": { "visibility": "none" } }
+  }
 }
 ```
 
 Recolour a layer and make it thicker:
 
 ```json
-{
+"layer_changes": {
   "admin-1-boundary": {
     "paint": {
       "line-color": "#d4a017",
@@ -197,13 +217,13 @@ Recolour a layer and make it thicker:
 Show a layer from a later zoom:
 
 ```json
-{
+"layer_changes": {
   "admin-1-label": { "minzoom": 5 }
 }
 ```
 
-Overrides can't add, remove or reorder layers; change the overlay or the base
-for that.  Property names and values are in the
+Layer changes can't add, remove or reorder layers; change `admin-layers.json`
+or the basemap for that.  Property names and values are in the
 [Mapbox style spec](https://docs.mapbox.com/style-spec/reference/layers/).
 
 ### Pushing to Mapbox
@@ -235,22 +255,23 @@ tilesets on their own.  Uploads are billed; upload only what changed.
 
 ### Adding things
 
-- **A layer:** add it to `shared/overlay.json` on an existing source, named
+- **A layer:** add it to `admin-layers.json` on an existing source, named
   `admin-<level>-<kind>`.  The attributes it reads must be in the recipe's
   `allowed_output`, and its `minzoom` not below the recipe's.  Push every
   style.
 - **A dataset:** write `data/<name>.geojsonl`, copy a recipe to
   `data/recipes/<name>.json`, run `upload.py <name>`, add the source (with
-  `attribution`) and its layers to the overlay, push every style.  A
+  `attribution`) and its layers to `admin-layers.json`, push every style.  A
   dataset's `<name>` is the same everywhere: the data file, the recipe, the
-  tileset `teamimpact.<name>`, and the overlay's source key and
+  tileset `teamimpact.<name>`, and the source key and
   `source-layer`.
-- **A style:** add `"<style>": {"base": …, "theme": …}` to `styles.json` and
+- **A style:** add `"<style>": {"look": "<look>"}` to `styles.json` and
   run `uv run scripts/create.py <style>`; it creates the style and writes its
   `id`.  Add it to [Styles](#styles) and commit.
-- **A base:** export it from Studio to `bases/<base>.json` with
-  `country-label` and `state-label` hidden and no `sprite`; add a theme with
-  the same `colors` keys as `light`.
+- **A look:** make a folder `looks/<look>/`.  Export the basemap from Studio
+  to `basemap.json` with `country-label` and `state-label` hidden and no
+  `sprite`, and write `admin-colors.json` with the same keys as
+  `looks/light/admin-colors.json`.
 
 To delete a style, delete it in Studio and remove it from `styles.json` and
 [Styles](#styles).
@@ -259,11 +280,9 @@ To delete a style, delete it in Studio and remove it from `styles.json` and
 
 | Path                   | What it is                                                                   |
 |------------------------|------------------------------------------------------------------------------|
-| `styles.json`          | Each style's Mapbox `id`, `base` and `theme`                                 |
-| `bases/`               | One base per look; a part, not a complete Mapbox style                       |
-| `shared/overlay.json`  | Our border and label sources and layers                                      |
-| `shared/themes.json`   | Each look's `colors`, plus optional `base_paint` and `fog`                   |
-| `overrides/`           | Optional per-style tweaks                                                    |
+| `styles.json`          | Each style's Mapbox `id`, `look` and optional `layer_changes`                |
+| `looks/<look>/`        | One folder per look: `basemap.json` and `admin-colors.json`                  |
+| `admin-layers.json`    | Our border and label sources and layers, shared by every style               |
 | `data/*.geojsonl`      | The border lines and label points, stored in Git LFS                         |
 | `data/recipes/`        | The Mapbox Tiling Service recipe for each dataset: its zooms and attributes  |
 | `scripts/`             | The scripts below                                                            |
@@ -282,6 +301,9 @@ To delete a style, delete it in Studio and remove it from `styles.json` and
 
 ### Glossary
 
+- **Look:** a basemap and the colours of our layers on it: light, dark or
+  satellite.
+- **Admin layers:** our border and name layers, named `admin-<level>-<kind>`.
 - **Admin level:** how far down a border is: 0 countries, 1 US states, 2 US
   counties.
 - **LSIB:** the State Department's Large Scale International Boundaries, the

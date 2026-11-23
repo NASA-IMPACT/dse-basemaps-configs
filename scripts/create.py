@@ -16,7 +16,7 @@ STEPS = 3
 def check_entry(name):
     styles = load_json(ROOT / "styles.json")
     if name not in styles:
-        raise Fail(f"no style {name} in styles.json; add it with a base and a theme")
+        raise Fail(f"no style {name} in styles.json; add it with a look")
     if "id" in styles[name]:
         raise Fail(f"{name} already has id {styles[name]['id']}; use scripts/push.py {name}")
     return None, f"{name} has no id"
@@ -33,8 +33,7 @@ def create_style(name):
 def record_id(name, style_id):
     styles = load_json(ROOT / "styles.json")
     styles[name] = {"id": style_id, **styles[name]}
-    lines = [f"  {json.dumps(k)}: {{ {json.dumps(v, ensure_ascii=False)[1:-1]} }}" for k, v in styles.items()]
-    write_atomic(ROOT / "styles.json", "{\n" + ",\n".join(lines) + "\n}\n")
+    write_atomic(ROOT / "styles.json", json.dumps(styles, indent=2, ensure_ascii=False) + "\n")
     return None, f"styles.json {name}.id = {style_id}; commit it"
 
 

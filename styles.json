@@ -1,5 +1,35 @@
 {
-  "dse-test": { "id": "cmuvgrn66001801rw9agg0hue", "base": "dse-light-base", "theme": "light" },
-  "dse-dark-test": { "id": "cmw9mdld4001r01s1cn4g5ko0", "base": "dse-dark-base", "theme": "dark" },
-  "dse-satellite-test": { "id": "cmw9mdlzj001s01s19nzzgmu9", "base": "dse-satellite-base", "theme": "satellite" }
+  "dse-test": {
+    "id": "cmuvgrn66001801rw9agg0hue",
+    "look": "light",
+    "layer_changes": {
+      "settlement-minor-label": {
+        "layout": {
+          "visibility": "none"
+        }
+      }
+    }
+  },
+  "dse-dark-test": {
+    "id": "cmw9mdld4001r01s1cn4g5ko0",
+    "look": "dark"
+  },
+  "dse-satellite-test": {
+    "id": "cmw9mdlzj001s01s19nzzgmu9",
+    "look": "satellite",
+    "layer_changes": {
+      "admin-0-boundary-solid": {
+        "paint": {
+          "line-border-color": "rgb(36, 36, 36)",
+          "line-border-width": 0.25
+        }
+      },
+      "admin-0-boundary-dotted": {
+        "paint": {
+          "line-border-color": "rgb(36, 36, 36)",
+          "line-border-width": 0.25
+        }
+      }
+    }
+  }
 }
