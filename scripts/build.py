@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 
+import checks
 from common import ROOT, Fail, load_json, step, write_atomic
 
 ACCOUNT_KEYS = ("created", "modified", "id", "owner", "draft", "visibility", "protected")
@@ -17,7 +18,7 @@ MAX_SOURCES = 15
 MAX_BYTES = 1_000_000
 VALIDATOR = "@mapbox/mapbox-gl-style-spec@14.33.0"
 VALIDATE_TIMEOUT = 300
-STEPS = 7
+STEPS = 8
 
 
 def load_parts(name):
@@ -36,7 +37,7 @@ def load_parts(name):
     basemap = load_json(look / "basemap.json")
     colors = load_json(look / "admin-colors.json")
     admin_layers = load_json(ROOT / "admin-layers.json")
-    parts = (basemap, admin_layers, colors, entry.get("layer_overrides", {}))
+    parts = (entry["look"], basemap, admin_layers, colors, entry.get("layer_overrides", {}))
     return parts, f"look {entry['look']}, admin-layers.json"
 
 
@@ -100,7 +101,8 @@ def fill_colors(style, colors):
     return style, f"{len(used)} colour(s)"
 
 
-def check(style):
+def check(style, admin_layers):
+    n_recipes = checks.check_against_recipes(style, set(admin_layers.get("sources", {})))
     if style.get("version") != 8:
         raise Fail(f"style version is {style.get('version')}, not 8")
     if len(style["sources"]) > MAX_SOURCES:
@@ -109,7 +111,7 @@ def check(style):
     size = len(text.encode("utf-8"))
     if size > MAX_BYTES:
         raise Fail(f"{size} bytes; Mapbox allows {MAX_BYTES}")
-    return text, f"{size // 1024} KB"
+    return text, f"{size // 1024} KB, {n_recipes} recipe(s)"
 
 
 def validate(name, text):
@@ -140,23 +142,25 @@ def write(name, text):
 
 def assemble(name):
     """Build the style quietly and without the validator; used by the preview."""
-    (basemap, admin_layers, colors, overrides), _ = load_parts(name)
+    (look, basemap, admin_layers, colors, overrides), _ = load_parts(name)
+    checks.check_parts(look, basemap, admin_layers, colors)
     style, _ = merge(name, basemap, admin_layers)
     style, _ = apply_layer_overrides(style, overrides)
     style, _ = fill_colors(style, colors)
-    text, _ = check(style)
+    text, _ = check(style, admin_layers)
     return text
 
 
 def build(name):
     (ROOT / f"build/{name}.json").unlink(missing_ok=True)
-    basemap, admin_layers, colors, overrides = step(f"{name} 1/{STEPS}", "load parts", load_parts, name)
-    style = step(f"{name} 2/{STEPS}", "merge", merge, name, basemap, admin_layers)
-    style = step(f"{name} 3/{STEPS}", "layer overrides", apply_layer_overrides, style, overrides)
-    style = step(f"{name} 4/{STEPS}", "fill colours", fill_colors, style, colors)
-    text = step(f"{name} 5/{STEPS}", "check", check, style)
-    step(f"{name} 6/{STEPS}", "validate", validate, name, text)
-    step(f"{name} 7/{STEPS}", "write", write, name, text)
+    look, basemap, admin_layers, colors, overrides = step(f"{name} 1/{STEPS}", "load parts", load_parts, name)
+    step(f"{name} 2/{STEPS}", "check parts", checks.check_parts, look, basemap, admin_layers, colors)
+    style = step(f"{name} 3/{STEPS}", "merge", merge, name, basemap, admin_layers)
+    style = step(f"{name} 4/{STEPS}", "layer overrides", apply_layer_overrides, style, overrides)
+    style = step(f"{name} 5/{STEPS}", "fill colours", fill_colors, style, colors)
+    text = step(f"{name} 6/{STEPS}", "check", check, style, admin_layers)
+    step(f"{name} 7/{STEPS}", "validate", validate, name, text)
+    step(f"{name} 8/{STEPS}", "write", write, name, text)
 
 
 def main():

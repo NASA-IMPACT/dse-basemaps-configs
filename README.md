@@ -116,15 +116,19 @@ change them in `admin-colors.json` too.
 `build.py` (which `push.py` and the preview run for you) does these steps in
 order:
 
-1. Copy the look's basemap.
-2. Add the admin layers.  Their line layers go just below the basemap's
-   first label layer, so roads and borders sit under all names.  Their label
-   layers go on top of everything, so our names win when labels collide.
+1. Check the parts against the rules in [Adding things](#adding-things).
+2. Copy the look's basemap and add the admin layers.  Their line layers go
+   just below the basemap's first label layer, so roads and borders sit under
+   all names.  Their label layers go on top of everything, so our names win
+   when labels collide.
 3. Apply the style's `layer_overrides`, if any.
 4. Replace every `"$color.<key>"` with `<key>` from the look's
    `admin-colors.json`.
-5. Check the style against Mapbox's limits and its style-spec validator, and
-   write it to `build/<style>.json`.
+5. Check each admin layer against its tileset's recipe, check the style
+   against Mapbox's limits and its style-spec validator, and write it to
+   `build/<style>.json`.
+
+A failed check lists every problem it found and the file to fix.
 
 Because layer overrides come before step 4, a literal colour in a layer
 override replaces the `$color.` placeholder for that layer, and a layer
@@ -167,7 +171,8 @@ rebuilds and reloads within a second, keeping where you were looking.  Pick anot
 If a part is broken, the error shows in red at the bottom and the map keeps
 the last good build.
 
-The preview skips the style-spec validator to stay fast; `push.py` runs it.
+The preview runs the same checks as `build.py` except the style-spec
+validator, to stay fast; `push.py` runs it.
 
 ### Changing how a map looks
 
@@ -255,6 +260,10 @@ tilesets on their own.  Uploads are billed; upload only what changed.
 
 ### Adding things
 
+`build.py` checks every rule below and stops with a message naming the file
+to fix, so you don't need to memorise them.  GitHub runs it, with the tests
+in `tests/`, on every pull request.
+
 - **A layer:** add it to `admin-layers.json` on an existing source, named
   `admin-<level>-<kind>`.  The attributes it reads must be in the recipe's
   `allowed_output`, and its `minzoom` not below the recipe's.  Push every
@@ -280,12 +289,13 @@ To delete a style, delete it in Studio and remove it from `styles.json` and
 
 | Path                   | What it is                                                                   |
 |------------------------|------------------------------------------------------------------------------|
-| `styles.json`          | Each style's Mapbox `id`, `look` and optional `layer_overrides`                |
+| `styles.json`          | Each style's Mapbox `id`, `look` and optional `layer_overrides`              |
 | `looks/<look>/`        | One folder per look: `basemap.json` and `admin-colors.json`                  |
 | `admin-layers.json`    | Our border and label sources and layers, shared by every style               |
 | `data/*.geojsonl`      | The border lines and label points, stored in Git LFS                         |
 | `data/recipes/`        | The Mapbox Tiling Service recipe for each dataset: its zooms and attributes  |
-| `scripts/`             | The scripts below                                                            |
+| `scripts/`             | The scripts below; `checks.py` holds the rules `build.py` enforces           |
+| `tests/`               | Tests that break each rule and expect `build.py` to catch it                 |
 | `build/`, `downloads/` | Generated files, ignored by Git                                              |
 
 | Script          | Does                                                           |
