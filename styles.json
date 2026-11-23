@@ -2,7 +2,7 @@
   "dse-test": {
     "id": "cmuvgrn66001801rw9agg0hue",
     "look": "light",
-    "layer_changes": {
+    "layer_overrides": {
       "settlement-minor-label": {
         "layout": {
           "visibility": "none"
@@ -17,7 +17,7 @@
   "dse-satellite-test": {
     "id": "cmw9mdlzj001s01s19nzzgmu9",
     "look": "satellite",
-    "layer_changes": {
+    "layer_overrides": {
       "admin-0-boundary-solid": {
         "paint": {
           "line-border-color": "rgb(36, 36, 36)",

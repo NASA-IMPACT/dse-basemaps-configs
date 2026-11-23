@@ -12,7 +12,7 @@ from common import ROOT, Fail, load_json, step, write_atomic
 
 ACCOUNT_KEYS = ("created", "modified", "id", "owner", "draft", "visibility", "protected")
 COLOR_PREFIX = "$color."
-STYLE_KEYS = {"id", "look", "layer_changes"}
+STYLE_KEYS = {"id", "look", "layer_overrides"}
 MAX_SOURCES = 15
 MAX_BYTES = 1_000_000
 VALIDATOR = "@mapbox/mapbox-gl-style-spec@14.33.0"
@@ -36,7 +36,7 @@ def load_parts(name):
     basemap = load_json(look / "basemap.json")
     colors = load_json(look / "admin-colors.json")
     admin_layers = load_json(ROOT / "admin-layers.json")
-    parts = (basemap, admin_layers, colors, entry.get("layer_changes", {}))
+    parts = (basemap, admin_layers, colors, entry.get("layer_overrides", {}))
     return parts, f"look {entry['look']}, admin-layers.json"
 
 
@@ -66,18 +66,18 @@ def merge(name, basemap, admin_layers):
     return style, f"{len(layers) - n_admin} basemap + {n_admin} admin layers, {len(sources)} sources"
 
 
-def apply_layer_changes(style, changes):
+def apply_layer_overrides(style, overrides):
     layers = {layer["id"]: layer for layer in style["layers"]}
-    for layer_id, change in changes.items():
+    for layer_id, override in overrides.items():
         if layer_id not in layers:
-            raise Fail(f"layer_changes names layer {layer_id}, which the style does not have")
+            raise Fail(f"layer_overrides names layer {layer_id}, which the style does not have")
         layer = layers[layer_id]
-        for key, value in copy.deepcopy(change).items():
+        for key, value in copy.deepcopy(override).items():
             if key in ("layout", "paint"):
                 layer.setdefault(key, {}).update(value)
             else:
                 layer[key] = value
-    return style, f"{len(changes)} layer(s)"
+    return style, f"{len(overrides)} layer(s)"
 
 
 def fill_colors(style, colors):
@@ -140,9 +140,9 @@ def write(name, text):
 
 def assemble(name):
     """Build the style quietly and without the validator; used by the preview."""
-    (basemap, admin_layers, colors, changes), _ = load_parts(name)
+    (basemap, admin_layers, colors, overrides), _ = load_parts(name)
     style, _ = merge(name, basemap, admin_layers)
-    style, _ = apply_layer_changes(style, changes)
+    style, _ = apply_layer_overrides(style, overrides)
     style, _ = fill_colors(style, colors)
     text, _ = check(style)
     return text
@@ -150,9 +150,9 @@ def assemble(name):
 
 def build(name):
     (ROOT / f"build/{name}.json").unlink(missing_ok=True)
-    basemap, admin_layers, colors, changes = step(f"{name} 1/{STEPS}", "load parts", load_parts, name)
+    basemap, admin_layers, colors, overrides = step(f"{name} 1/{STEPS}", "load parts", load_parts, name)
     style = step(f"{name} 2/{STEPS}", "merge", merge, name, basemap, admin_layers)
-    style = step(f"{name} 3/{STEPS}", "layer changes", apply_layer_changes, style, changes)
+    style = step(f"{name} 3/{STEPS}", "layer overrides", apply_layer_overrides, style, overrides)
     style = step(f"{name} 4/{STEPS}", "fill colours", fill_colors, style, colors)
     text = step(f"{name} 5/{STEPS}", "check", check, style)
     step(f"{name} 6/{STEPS}", "validate", validate, name, text)
