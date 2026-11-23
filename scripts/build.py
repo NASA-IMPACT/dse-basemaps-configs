@@ -145,6 +145,16 @@ def write(name, text):
     return None, f"build/{name}.json"
 
 
+def assemble(name):
+    """Build the style quietly and without the validator; used by the preview."""
+    (base, overlay, theme, overrides), _ = load_parts(name)
+    style, _ = merge(name, base, overlay)
+    style, _ = apply_overrides(style, overrides)
+    style, _ = apply_theme(style, theme)
+    text, _ = check(style)
+    return text
+
+
 def build(name):
     (ROOT / f"build/{name}.json").unlink(missing_ok=True)
     base, overlay, theme, overrides = step(f"{name} 1/{STEPS}", "load parts", load_parts, name)
