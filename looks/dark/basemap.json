@@ -1003,6 +1003,7 @@
       "url": "mapbox://mapbox.mapbox-streets-v8,teamimpact.62it9lop"
     }
   },
+  "sprite": "mapbox://sprites/mapbox/dark-v11",
   "terrain": null,
   "version": 8,
   "zoom": 7.953834711429388

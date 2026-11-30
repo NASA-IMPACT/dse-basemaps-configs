@@ -43,9 +43,13 @@ class Parts(unittest.TestCase):
             checks.check_parts(look, basemap, self.admin_layers, colors)
         self.check_style()
 
-    def test_basemap_with_sprite(self):
-        self.basemap["sprite"] = "mapbox://sprites/x"
-        self.assertFails(self.check_parts, says="has a sprite")
+    def test_basemap_with_mapbox_sprite(self):
+        self.basemap["sprite"] = "mapbox://sprites/mapbox/dark-v11"
+        self.check_parts()
+
+    def test_basemap_with_studio_sprite(self):
+        self.basemap["sprite"] = "mapbox://sprites/teamimpact/cmw9mdld4001r01s1cn4g5ko0"
+        self.assertFails(self.check_parts, says="has sprite mapbox://sprites/teamimpact/")
 
     def test_basemap_with_country_label(self):
         self.basemap["layers"].append({"id": "country-label", "type": "symbol"})
