@@ -17,6 +17,7 @@ apps load the maps from Mapbox, never from here.
 | `dse-test`           | light     | `mapbox://styles/teamimpact/cmuvgrn66001801rw9agg0hue` |
 | `dse-dark-test`      | dark      | `mapbox://styles/teamimpact/cmw9mdld4001r01s1cn4g5ko0` |
 | `dse-satellite-test` | satellite | `mapbox://styles/teamimpact/cmw9mdlzj001s01s19nzzgmu9` |
+| `air4us-test`        | dark      | `mapbox://styles/teamimpact/cmx3vu3dm01d201rzh36o2u94` |
 
 ```js
 new mapboxgl.Map({
