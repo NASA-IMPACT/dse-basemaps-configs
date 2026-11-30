@@ -2325,33 +2325,6 @@
       "source": "composite",
       "source-layer": "natural_label",
       "type": "symbol"
-    },
-    {
-      "id": "Coastline boundary",
-      "layout": {
-        "line-cap": "round",
-        "line-join": "round"
-      },
-      "paint": {
-        "line-color": "#636363",
-        "line-width": [
-          "interpolate",
-          [
-            "exponential",
-            1.5
-          ],
-          [
-            "zoom"
-          ],
-          0,
-          0.5,
-          16,
-          5
-        ]
-      },
-      "source": "composite",
-      "source-layer": "ne_50m_coastline-86kss1",
-      "type": "line"
     }
   ],
   "lights": [],
@@ -2386,7 +2359,7 @@
   "sources": {
     "composite": {
       "type": "vector",
-      "url": "mapbox://mapbox.mapbox-terrain-v2,mapbox.mapbox-streets-v8,teamimpact.62it9lop"
+      "url": "mapbox://mapbox.mapbox-terrain-v2,mapbox.mapbox-streets-v8"
     }
   },
   "sprite": "mapbox://sprites/mapbox/dark-v11",
