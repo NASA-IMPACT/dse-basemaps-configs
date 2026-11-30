@@ -47,10 +47,9 @@ class Parts(unittest.TestCase):
         self.basemap["sprite"] = "mapbox://sprites/x"
         self.assertFails(self.check_parts, says="has a sprite")
 
-    def test_basemap_showing_country_label(self):
-        layer = next(l for l in self.basemap["layers"] if l["id"] == "country-label")
-        layer["layout"]["visibility"] = "visible"
-        self.assertFails(self.check_parts, says="shows country-label")
+    def test_basemap_with_country_label(self):
+        self.basemap["layers"].append({"id": "country-label", "type": "symbol"})
+        self.assertFails(self.check_parts, says="has layer country-label")
 
     def test_basemap_with_admin_layer(self):
         self.basemap["layers"].append({"id": "admin-0-boundary", "type": "background"})

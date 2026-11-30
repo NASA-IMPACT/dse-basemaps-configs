@@ -12,7 +12,7 @@ from common import ROOT, Fail, load_json
 
 USERNAME = "teamimpact"
 ADMIN_ID = re.compile(r"^admin-[0-9]-[a-z0-9]+(-[a-z0-9]+)*$")
-HIDDEN_BASEMAP_LAYERS = ("country-label", "state-label")
+REMOVED_BASEMAP_LAYERS = ("country-label", "state-label")
 COLOR_PREFIX = "$color."
 TOKEN = re.compile(r"\{([^{}]+)\}")
 
@@ -31,8 +31,8 @@ def check_basemap(look, basemap):
         layer_id = layer["id"]
         if layer_id.startswith("admin-"):
             problems.append(f"{where} has layer {layer_id}; the admin- prefix is for admin-layers.json, so delete or rename it")
-        if layer_id in HIDDEN_BASEMAP_LAYERS and layer.get("layout", {}).get("visibility") != "none":
-            problems.append(f"{where} shows {layer_id}, which duplicates our admin labels; hide it in Studio")
+        if layer_id in REMOVED_BASEMAP_LAYERS:
+            problems.append(f"{where} has layer {layer_id}, which duplicates our admin labels; delete it")
     return problems
 
 
