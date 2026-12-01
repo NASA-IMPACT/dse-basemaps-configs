@@ -74,19 +74,7 @@
       "water": {
         "paint": {
           "fill-color": "#112732",
-          "fill-outline-color": [
-            "interpolate",
-            [
-              "linear"
-            ],
-            [
-              "zoom"
-            ],
-            2.99,
-            "rgba(21, 114, 147, 0.3)",
-            3.01,
-            "rgba(21, 114, 147, 0.3)"
-          ]
+          "fill-outline-color": "rgba(21, 114, 147, 0.3)"
         }
       },
       "waterway": {
@@ -326,19 +314,6 @@
             1,
             12,
             1.5
-          ],
-          "line-opacity": [
-            "interpolate",
-            [
-              "linear"
-            ],
-            [
-              "zoom"
-            ],
-            2,
-            0,
-            3,
-            1
           ]
         },
         "layout": {
@@ -350,26 +325,8 @@
         "paint": {
           "line-color": "#157293",
           "line-dasharray": [
-            "step",
-            [
-              "zoom"
-            ],
-            [
-              "literal",
-              [
-                3,
-                2,
-                5
-              ]
-            ],
-            7,
-            [
-              "literal",
-              [
-                2,
-                1.5
-              ]
-            ]
+            2,
+            1.5
           ],
           "line-width": [
             "interpolate",
@@ -384,19 +341,7 @@
             12,
             1
           ],
-          "line-opacity": [
-            "interpolate",
-            [
-              "linear"
-            ],
-            [
-              "zoom"
-            ],
-            6,
-            0,
-            7,
-            1
-          ]
+          "line-opacity": 1
         },
         "layout": {
           "line-cap": "butt",
