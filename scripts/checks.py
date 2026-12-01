@@ -12,7 +12,8 @@ from common import ROOT, Fail, load_json
 
 USERNAME = "teamimpact"
 ADMIN_ID = re.compile(r"^admin-[0-9]-[a-z0-9]+(-[a-z0-9]+)*$")
-HIDDEN_BASEMAP_LAYERS = ("country-label", "state-label")
+REMOVED_BASEMAP_LAYERS = ("country-label", "state-label")
+SPRITE_PREFIX = "mapbox://sprites/mapbox/"
 COLOR_PREFIX = "$color."
 TOKEN = re.compile(r"\{([^{}]+)\}")
 
@@ -25,14 +26,14 @@ def fail_all(problems, what):
 def check_basemap(look, basemap):
     where = f"looks/{look}/basemap.json"
     problems = []
-    if "sprite" in basemap:
-        problems.append(f"{where} has a sprite; export it from Studio without one")
+    if "sprite" in basemap and not basemap["sprite"].startswith(SPRITE_PREFIX):
+        problems.append(f"{where} has sprite {basemap['sprite']}; use a Mapbox sprite ({SPRITE_PREFIX}...), since a Studio sprite goes when its style is deleted")
     for layer in basemap.get("layers", []):
         layer_id = layer["id"]
         if layer_id.startswith("admin-"):
             problems.append(f"{where} has layer {layer_id}; the admin- prefix is for admin-layers.json, so delete or rename it")
-        if layer_id in HIDDEN_BASEMAP_LAYERS and layer.get("layout", {}).get("visibility") != "none":
-            problems.append(f"{where} shows {layer_id}, which duplicates our admin labels; hide it in Studio")
+        if layer_id in REMOVED_BASEMAP_LAYERS:
+            problems.append(f"{where} has layer {layer_id}, which duplicates our admin labels; delete it")
     return problems
 
 

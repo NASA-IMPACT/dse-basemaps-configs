@@ -278,9 +278,10 @@ in `tests/`, on every pull request.
   run `uv run scripts/create.py <style>`; it creates the style and writes its
   `id`.  Add it to [Styles](#styles) and commit.
 - **A look:** make a folder `looks/<look>/`.  Export the basemap from Studio
-  to `basemap.json` with `country-label` and `state-label` hidden and no
-  `sprite`, and write `admin-colors.json` with the same keys as
-  `looks/light/admin-colors.json`.
+  to `basemap.json`, delete `country-label` and `state-label`, and write
+  `admin-colors.json` with the same keys as `looks/light/admin-colors.json`.
+  A `sprite` must be a Mapbox one (`mapbox://sprites/mapbox/…`); a Studio
+  sprite goes when its style is deleted.
 
 To delete a style, delete it in Studio and remove it from `styles.json` and
 [Styles](#styles).
