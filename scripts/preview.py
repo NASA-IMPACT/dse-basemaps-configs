@@ -15,9 +15,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote
 
 import build
-from common import ROOT, Fail, env, load_json
+from common import ROOT, Fail, env, style_names
 
-WATCHED = ("styles.json", "admin-layers.json", "looks/*/*.json")
+WATCHED = ("styles/*.json", "admin-layers.json", "looks/*/*.json")
 GL_JS = "https://api.mapbox.com/mapbox-gl-js/v3.9.0"
 
 
@@ -132,7 +132,7 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/version":
                 self.reply(200, "text/plain", version())
             elif path == "/styles":
-                self.reply(200, "application/json", json.dumps(list(load_json(ROOT / "styles.json"))))
+                self.reply(200, "application/json", json.dumps(style_names()))
             elif path.startswith("/style/") and path.endswith(".json"):
                 self.reply(200, "application/json", build.assemble(path[len("/style/"):-len(".json")]))
             else:
@@ -157,16 +157,16 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     parser = argparse.ArgumentParser(description="Preview the styles locally; the map reloads when a style part changes.")
-    parser.add_argument("style", nargs="?", help="style to open first (default: the first in styles.json)")
+    parser.add_argument("style", nargs="?", help="style to open first (default: the first in styles/, alphabetically)")
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--no-open", action="store_true", help="do not open a browser")
     args = parser.parse_args()
 
     try:
         token = public_token()
-        names = list(load_json(ROOT / "styles.json"))
+        names = style_names()
         if args.style and args.style not in names:
-            raise Fail(f"no style {args.style} in styles.json")
+            raise Fail(f"no style {args.style}: styles/{args.style}.json not found")
     except Fail as e:
         print(f"preview: {e}", file=sys.stderr)
         sys.exit(1)
@@ -179,7 +179,7 @@ def main():
         sys.exit(1)
     url = f"http://127.0.0.1:{args.port}/" + (f"?style={args.style}" if args.style else "")
     print(f"previewing at {url}")
-    print("edit styles.json, admin-layers.json or looks/ and the map reloads; Ctrl+C to stop")
+    print("edit styles/, admin-layers.json or looks/ and the map reloads; Ctrl+C to stop")
     if not args.no_open:
         webbrowser.open(url)
     try:

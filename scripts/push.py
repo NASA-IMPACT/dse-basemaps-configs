@@ -5,7 +5,7 @@
 import sys
 
 import build
-from common import ROOT, Fail, load_json, step
+from common import ROOT, Fail, load_json, load_style, rel, step, style_path
 from mapbox import USERNAME, api
 
 STYLES = "https://api.mapbox.com/styles/v1"
@@ -13,18 +13,16 @@ STEPS = 3
 
 
 def read_build(name):
-    styles = load_json(ROOT / "styles.json")
-    if name not in styles:
-        raise Fail(f"no style {name} in styles.json")
-    if "id" not in styles[name]:
-        raise Fail(f"styles.json {name} has no id")
+    entry = load_style(name)
+    if "id" not in entry:
+        raise Fail(f"{rel(style_path(name))} has no id")
     path = ROOT / f"build/{name}.json"
     if not path.exists():
         raise Fail(f"build/{name}.json not found; run scripts/build.py {name}")
     style = load_json(path)
     if style.get("name") != name:
         raise Fail(f"build/{name}.json is named {style.get('name')}, not {name}")
-    return (styles[name]["id"], style), f"build/{name}.json → {styles[name]['id']}"
+    return (entry["id"], style), f"build/{name}.json → {entry['id']}"
 
 
 def update(style_id, style, suffix=""):
