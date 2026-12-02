@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+STYLES_DIR = ROOT / "styles"
 
 
 class Fail(Exception):
@@ -36,6 +37,18 @@ def load_json(path):
         raise Fail(f"{rel(path)} not found")
     except json.JSONDecodeError as e:
         raise Fail(f"{rel(path)} is not valid JSON: {e}")
+
+
+def style_names():
+    return sorted(p.stem for p in STYLES_DIR.glob("*.json"))
+
+
+def style_path(name):
+    return STYLES_DIR / f"{name}.json"
+
+
+def load_style(name):
+    return load_json(style_path(name))
 
 
 def write_atomic(path, text):

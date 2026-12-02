@@ -1,6 +1,5 @@
 """Each test breaks one rule in a copy of the real style parts and expects build.py to say so."""
 import copy
-import json
 import sys
 import unittest
 from pathlib import Path
@@ -9,6 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 
 import build  # noqa: E402
 import checks  # noqa: E402
+import common  # noqa: E402
 from common import ROOT, Fail, load_json  # noqa: E402
 
 
@@ -108,12 +108,22 @@ class Parts(unittest.TestCase):
         self.assertIn("2 problem(s)", str(caught.exception))
 
 
-class StylesFile(unittest.TestCase):
+class StylesFolder(unittest.TestCase):
+    def test_styles_are_the_files_in_styles_in_alphabetical_order(self):
+        names = common.style_names()
+        self.assertTrue(names)
+        self.assertEqual(names, sorted(p.stem for p in (ROOT / "styles").glob("*.json")))
+
     def test_every_style_names_a_look_with_both_files(self):
-        for name, entry in json.loads((ROOT / "styles.json").read_text()).items():
-            look = ROOT / "looks" / entry["look"]
+        for name in common.style_names():
+            look = ROOT / "looks" / common.load_style(name)["look"]
             self.assertTrue((look / "basemap.json").exists(), name)
             self.assertTrue((look / "admin-colors.json").exists(), name)
+
+    def test_style_without_a_file(self):
+        with self.assertRaises(Fail) as caught:
+            build.load_parts("no-such-style")
+        self.assertIn("styles/no-such-style.json not found", str(caught.exception))
 
 
 if __name__ == "__main__":

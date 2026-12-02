@@ -9,7 +9,7 @@ import sys
 import tempfile
 
 import checks
-from common import ROOT, Fail, load_json, step, write_atomic
+from common import ROOT, Fail, load_json, load_style, rel, step, style_names, style_path, write_atomic
 
 ACCOUNT_KEYS = ("created", "modified", "id", "owner", "draft", "visibility", "protected")
 COLOR_PREFIX = "$color."
@@ -22,15 +22,12 @@ STEPS = 8
 
 
 def load_parts(name):
-    styles = load_json(ROOT / "styles.json")
-    if name not in styles:
-        raise Fail(f"no style {name} in styles.json")
-    entry = styles[name]
+    entry = load_style(name)
     if "look" not in entry:
-        raise Fail(f"styles.json {name} has no look; set it to one of the folders in looks/")
+        raise Fail(f"{rel(style_path(name))} has no look; set it to one of the folders in looks/")
     unknown = entry.keys() - STYLE_KEYS
     if unknown:
-        raise Fail(f"styles.json {name} has unknown key(s) {sorted(unknown)}; allowed: {sorted(STYLE_KEYS)}")
+        raise Fail(f"{rel(style_path(name))} has unknown key(s) {sorted(unknown)}; allowed: {sorted(STYLE_KEYS)}")
     look = ROOT / "looks" / entry["look"]
     if not look.is_dir():
         raise Fail(f"no look {entry['look']}: looks/{entry['look']}/ does not exist")
@@ -164,7 +161,7 @@ def build(name):
 
 
 def main():
-    names = sys.argv[1:] or list(load_json(ROOT / "styles.json"))
+    names = sys.argv[1:] or style_names()
     for name in names:
         build(name)
 
