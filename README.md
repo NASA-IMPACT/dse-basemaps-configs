@@ -86,16 +86,17 @@ flowchart LR
 - The **style** says how everything looks.  A style is **a look plus our
   admin layers, with optional changes for that one style**:
 
-  | Part                | File                               | What it holds                                                                      |
-  |---------------------|------------------------------------|------------------------------------------------------------------------------------|
-  | **basemap**         | `looks/<look>/basemap.json`        | Land, water, roads and city names, with their colours; exported from Mapbox Studio |
-  | **admin colours**   | `looks/<look>/admin-colors.json`   | The colours of our borders and names in this look                                  |
-  | **admin layers**    | `admin-layers.json`                | Our borders and names; the same in every style                                     |
-  | **layer overrides** | `layer_overrides` in `styles.json` | Optional changes to any layer, for one style only                                  |
+  | Part                | File                                       | What it holds                                                                      |
+  |---------------------|--------------------------------------------|------------------------------------------------------------------------------------|
+  | **basemap**         | `looks/<look>/basemap.json`                | Land, water, roads and city names, with their colours; exported from Mapbox Studio |
+  | **admin colours**   | `looks/<look>/admin-colors.json`           | The colours of our borders and names in this look                                  |
+  | **admin layers**    | `admin-layers.json`                        | Our borders and names; the same in every style                                     |
+  | **layer overrides** | `layer_overrides` in `styles/<style>.json` | Optional changes to any layer, for one style only                                  |
 
   A **look** (light, dark, satellite) is a folder holding a basemap and its
-  admin colours.  `styles.json` lists each style with its Mapbox `id`, its
-  `look` and any `layer_overrides`.
+  admin colours.  Each style is a file `styles/<style>.json` holding its
+  Mapbox `id`, its `look` and any `layer_overrides`; the file name is the
+  style name.
 
 The style points to the data by name, so the two halves never touch: pushing
 a style doesn't upload data, and uploading data doesn't change a style.
@@ -167,7 +168,7 @@ uv run scripts/preview.py [style]
 ```
 
 This opens the map in your browser at <http://127.0.0.1:8000>.  Edit
-`styles.json`, `admin-layers.json` or anything in `looks/` and save: the map
+anything in `styles/`, `admin-layers.json` or anything in `looks/` and save: the map
 rebuilds and reloads within a second, keeping where you were looking.  Pick another style from the menu at the top left.
 If a part is broken, the error shows in red at the bottom and the map keeps
 the last good build.
@@ -183,7 +184,7 @@ Pick where to edit by how many styles should change:
 |---------------------------|---------------------------------------------------|
 | Every style               | `admin-layers.json`                               |
 | Every style with one look | `looks/<look>/basemap.json` or `admin-colors.json` |
-| One style                 | `layer_overrides` in its entry in `styles.json`     |
+| One style                 | `layer_overrides` in `styles/<style>.json`        |
 
 To find a layer's ID, look it up in `admin-layers.json` (our layers) or the
 look's `basemap.json` (everything else), or click the layer in Mapbox Studio.
@@ -275,7 +276,7 @@ in `tests/`, on every pull request.
   dataset's `<name>` is the same everywhere: the data file, the recipe, the
   tileset `teamimpact.<name>`, and the source key and
   `source-layer`.
-- **A style:** add `"<style>": {"look": "<look>"}` to `styles.json` and
+- **A style:** write `{"look": "<look>"}` to `styles/<style>.json` and
   run `uv run scripts/create.py <style>`; it creates the style and writes its
   `id`.  Add it to [Styles](#styles) and commit.
 - **A look:** make a folder `looks/<look>/`.  Export the basemap from Studio
@@ -284,14 +285,14 @@ in `tests/`, on every pull request.
   A `sprite` must be a Mapbox one (`mapbox://sprites/mapbox/…`); a Studio
   sprite goes when its style is deleted.
 
-To delete a style, delete it in Studio and remove it from `styles.json` and
+To delete a style, delete it in Studio and delete `styles/<style>.json` and
 [Styles](#styles).
 
 ### What's in the repo
 
 | Path                   | What it is                                                                   |
 |------------------------|------------------------------------------------------------------------------|
-| `styles.json`          | Each style's Mapbox `id`, `look` and optional `layer_overrides`              |
+| `styles/<style>.json`  | One file per style: its Mapbox `id`, `look` and optional `layer_overrides`   |
 | `looks/<look>/`        | One folder per look: `basemap.json` and `admin-colors.json`                  |
 | `admin-layers.json`    | Our border and label sources and layers, shared by every style               |
 | `data/*.geojsonl`      | The border lines and label points, stored in Git LFS                         |
