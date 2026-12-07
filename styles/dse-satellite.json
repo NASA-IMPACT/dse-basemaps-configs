@@ -1,0 +1,18 @@
+{
+  "id": "cmun3j3sm002e01rzb83jd0ol",
+  "look": "satellite",
+  "layer_overrides": {
+    "admin-0-boundary-solid": {
+      "paint": {
+        "line-border-color": "rgb(36, 36, 36)",
+        "line-border-width": 0.25
+      }
+    },
+    "admin-0-boundary-dotted": {
+      "paint": {
+        "line-border-color": "rgb(36, 36, 36)",
+        "line-border-width": 0.25
+      }
+    }
+  }
+}

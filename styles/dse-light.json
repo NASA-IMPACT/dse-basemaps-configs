@@ -1,0 +1,11 @@
+{
+  "id": "cmufz9asp003u01qofj5nblco",
+  "look": "light",
+  "layer_overrides": {
+    "settlement-minor-label": {
+      "layout": {
+        "visibility": "none"
+      }
+    }
+  }
+}
