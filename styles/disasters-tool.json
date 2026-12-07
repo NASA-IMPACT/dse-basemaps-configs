@@ -1,0 +1,848 @@
+{
+  "id": "cmtkgxnfz007801s29xk147o5",
+  "look": "light",
+  "layer_overrides": {
+    "land": {
+      "paint": {
+        "background-color": "hsl(7, 0%, 98%)"
+      }
+    },
+    "national-park": {
+      "paint": {
+        "fill-color": "hsl(360, 0%, 100%)",
+        "fill-opacity": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          5,
+          0,
+          6,
+          0.5,
+          10,
+          0.5
+        ]
+      }
+    },
+    "landuse": {
+      "layout": {
+        "visibility": "none"
+      }
+    },
+    "waterway": {
+      "layout": {
+        "visibility": "none"
+      }
+    },
+    "water": {
+      "paint": {
+        "fill-color": "#c8ccd1"
+      }
+    },
+    "settlement-subdivision-label": {
+      "filter": [
+        "all",
+        [
+          "match",
+          [
+            "get",
+            "class"
+          ],
+          [
+            "settlement_subdivision",
+            "disputed_settlement_subdivision"
+          ],
+          [
+            "match",
+            [
+              "get",
+              "worldview"
+            ],
+            [
+              "all",
+              "US"
+            ],
+            true,
+            false
+          ],
+          false
+        ],
+        [
+          "<=",
+          [
+            "get",
+            "filterrank"
+          ],
+          4
+        ]
+      ],
+      "layout": {
+        "visibility": "visible",
+        "text-letter-spacing": [
+          "match",
+          [
+            "get",
+            "type"
+          ],
+          "suburb",
+          0.15,
+          0.1
+        ],
+        "text-size": [
+          "interpolate",
+          [
+            "cubic-bezier",
+            0.5,
+            0,
+            1,
+            1
+          ],
+          [
+            "zoom"
+          ],
+          11,
+          [
+            "match",
+            [
+              "get",
+              "type"
+            ],
+            "suburb",
+            11,
+            10.5
+          ],
+          15,
+          [
+            "match",
+            [
+              "get",
+              "type"
+            ],
+            "suburb",
+            17,
+            16
+          ]
+        ]
+      },
+      "paint": {
+        "text-color": "hsl(205, 29%, 69%)",
+        "text-halo-color": "hsl(205, 27%, 100%)"
+      }
+    },
+    "settlement-minor-label": {
+      "minzoom": 0,
+      "maxzoom": 15,
+      "filter": [
+        "all",
+        [
+          "<=",
+          [
+            "get",
+            "filterrank"
+          ],
+          3
+        ],
+        [
+          "match",
+          [
+            "get",
+            "class"
+          ],
+          [
+            "settlement",
+            "disputed_settlement"
+          ],
+          [
+            "match",
+            [
+              "get",
+              "worldview"
+            ],
+            [
+              "all",
+              "US"
+            ],
+            true,
+            false
+          ],
+          false
+        ],
+        [
+          "step",
+          [
+            "zoom"
+          ],
+          true,
+          8,
+          [
+            ">=",
+            [
+              "get",
+              "symbolrank"
+            ],
+            11
+          ],
+          10,
+          [
+            ">=",
+            [
+              "get",
+              "symbolrank"
+            ],
+            12
+          ],
+          11,
+          [
+            ">=",
+            [
+              "get",
+              "symbolrank"
+            ],
+            13
+          ],
+          12,
+          [
+            ">=",
+            [
+              "get",
+              "symbolrank"
+            ],
+            15
+          ],
+          13,
+          [
+            ">=",
+            [
+              "get",
+              "symbolrank"
+            ],
+            11
+          ],
+          14,
+          [
+            ">=",
+            [
+              "get",
+              "symbolrank"
+            ],
+            13
+          ]
+        ]
+      ],
+      "layout": {
+        "icon-image": [
+          "case",
+          [
+            "==",
+            [
+              "get",
+              "capital"
+            ],
+            2
+          ],
+          "border-dot-13",
+          [
+            "step",
+            [
+              "get",
+              "symbolrank"
+            ],
+            "dot-11",
+            9,
+            "dot-10",
+            11,
+            "dot-9"
+          ]
+        ],
+        "text-anchor": [
+          "step",
+          [
+            "zoom"
+          ],
+          [
+            "get",
+            "text_anchor"
+          ],
+          8,
+          "center"
+        ],
+        "text-justify": [
+          "step",
+          [
+            "zoom"
+          ],
+          [
+            "match",
+            [
+              "get",
+              "text_anchor"
+            ],
+            [
+              "left",
+              "bottom-left",
+              "top-left"
+            ],
+            "left",
+            [
+              "right",
+              "bottom-right",
+              "top-right"
+            ],
+            "right",
+            "center"
+          ],
+          8,
+          "center"
+        ],
+        "text-radial-offset": [
+          "step",
+          [
+            "zoom"
+          ],
+          [
+            "match",
+            [
+              "get",
+              "capital"
+            ],
+            2,
+            0.4,
+            0.35
+          ],
+          8,
+          0
+        ],
+        "text-size": [
+          "interpolate",
+          [
+            "cubic-bezier",
+            0.2,
+            0,
+            0.9,
+            1
+          ],
+          [
+            "zoom"
+          ],
+          3,
+          [
+            "step",
+            [
+              "get",
+              "symbolrank"
+            ],
+            12,
+            9,
+            11,
+            10,
+            10.5,
+            12,
+            9.5,
+            14,
+            8.5,
+            16,
+            6.5,
+            17,
+            4
+          ],
+          13,
+          [
+            "step",
+            [
+              "get",
+              "symbolrank"
+            ],
+            25,
+            9,
+            23,
+            10,
+            21,
+            11,
+            19,
+            12,
+            18,
+            13,
+            17,
+            15,
+            15
+          ]
+        ]
+      },
+      "paint": {
+        "text-color": [
+          "step",
+          [
+            "get",
+            "symbolrank"
+          ],
+          "hsl(205, 32%, 41%)",
+          11,
+          "hsl(205, 29%, 62%)",
+          16,
+          "hsl(205, 31%, 63%)"
+        ],
+        "text-halo-color": "hsl(205, 27%, 100%)"
+      }
+    },
+    "settlement-major-label": {
+      "minzoom": 0,
+      "maxzoom": 15,
+      "filter": [
+        "all",
+        [
+          "<=",
+          [
+            "get",
+            "filterrank"
+          ],
+          3
+        ],
+        [
+          "match",
+          [
+            "get",
+            "class"
+          ],
+          [
+            "settlement",
+            "disputed_settlement"
+          ],
+          [
+            "match",
+            [
+              "get",
+              "worldview"
+            ],
+            [
+              "all",
+              "US"
+            ],
+            true,
+            false
+          ],
+          false
+        ],
+        [
+          "step",
+          [
+            "zoom"
+          ],
+          false,
+          8,
+          [
+            "<",
+            [
+              "get",
+              "symbolrank"
+            ],
+            11
+          ],
+          10,
+          [
+            "<",
+            [
+              "get",
+              "symbolrank"
+            ],
+            12
+          ],
+          11,
+          [
+            "<",
+            [
+              "get",
+              "symbolrank"
+            ],
+            13
+          ],
+          12,
+          [
+            "<",
+            [
+              "get",
+              "symbolrank"
+            ],
+            15
+          ],
+          13,
+          [
+            ">=",
+            [
+              "get",
+              "symbolrank"
+            ],
+            11
+          ],
+          14,
+          [
+            ">=",
+            [
+              "get",
+              "symbolrank"
+            ],
+            13
+          ]
+        ]
+      ],
+      "layout": {
+        "icon-image": [
+          "case",
+          [
+            "==",
+            [
+              "get",
+              "capital"
+            ],
+            2
+          ],
+          "border-dot-13",
+          [
+            "step",
+            [
+              "get",
+              "symbolrank"
+            ],
+            "dot-11",
+            9,
+            "dot-10",
+            11,
+            "dot-9"
+          ]
+        ],
+        "text-anchor": [
+          "step",
+          [
+            "zoom"
+          ],
+          [
+            "get",
+            "text_anchor"
+          ],
+          8,
+          "center"
+        ],
+        "text-justify": [
+          "step",
+          [
+            "zoom"
+          ],
+          [
+            "match",
+            [
+              "get",
+              "text_anchor"
+            ],
+            [
+              "left",
+              "bottom-left",
+              "top-left"
+            ],
+            "left",
+            [
+              "right",
+              "bottom-right",
+              "top-right"
+            ],
+            "right",
+            "center"
+          ],
+          8,
+          "center"
+        ],
+        "text-radial-offset": [
+          "step",
+          [
+            "zoom"
+          ],
+          [
+            "match",
+            [
+              "get",
+              "capital"
+            ],
+            2,
+            0.4,
+            0.35
+          ],
+          8,
+          0
+        ],
+        "text-size": [
+          "interpolate",
+          [
+            "cubic-bezier",
+            0.2,
+            0,
+            0.9,
+            1
+          ],
+          [
+            "zoom"
+          ],
+          8,
+          [
+            "step",
+            [
+              "get",
+              "symbolrank"
+            ],
+            18,
+            9,
+            17,
+            10,
+            15
+          ],
+          15,
+          [
+            "step",
+            [
+              "get",
+              "symbolrank"
+            ],
+            28,
+            9,
+            26,
+            10,
+            23,
+            11,
+            21,
+            12,
+            20,
+            13,
+            19,
+            15,
+            16
+          ]
+        ]
+      },
+      "paint": {
+        "text-color": [
+          "step",
+          [
+            "get",
+            "symbolrank"
+          ],
+          "hsl(205, 31%, 42%)",
+          11,
+          "hsl(205, 29%, 62%)",
+          16,
+          "hsl(205, 29%, 71%)"
+        ],
+        "text-halo-color": "hsla(205, 27%, 100%, 0.2)"
+      }
+    },
+    "continent-label": {
+      "layout": {
+        "visibility": "none"
+      }
+    },
+    "admin-0-boundary-solid": {
+      "paint": {
+        "line-color": "#b3c4d0",
+        "line-width": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          3,
+          0.5,
+          10,
+          2
+        ]
+      }
+    },
+    "admin-0-boundary-dotted": {
+      "paint": {
+        "line-color": "#b3c4d0"
+      }
+    },
+    "admin-0-boundary-dotted-faint": {
+      "paint": {
+        "line-color": "#b3c4d0"
+      }
+    },
+    "admin-1-boundary": {
+      "paint": {
+        "line-color": "#b3c4d0",
+        "line-width": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          7,
+          0.75,
+          12,
+          1.5
+        ],
+        "line-dasharray": [
+          "step",
+          [
+            "zoom"
+          ],
+          [
+            "literal",
+            [
+              2,
+              0
+            ]
+          ],
+          7,
+          [
+            "literal",
+            [
+              2,
+              2,
+              6,
+              2
+            ]
+          ]
+        ],
+        "line-opacity": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          2,
+          0,
+          3,
+          1
+        ]
+      }
+    },
+    "admin-1-boundary-bg": {
+      "layout": {
+        "visibility": "visible"
+      },
+      "paint": {
+        "line-color": "hsl(205, 23%, 67%)"
+      }
+    },
+    "admin-0-boundary-bg": {
+      "layout": {
+        "visibility": "visible"
+      },
+      "paint": {
+        "line-color": "#b3c4d0"
+      }
+    },
+    "admin-0-label": {
+      "paint": {
+        "text-color": "hsl(205, 29%, 49%)",
+        "text-halo-color": "hsl(205, 27%, 100%)"
+      },
+      "layout": {
+        "text-size": [
+          "interpolate",
+          [
+            "cubic-bezier",
+            0.2,
+            0,
+            0.7,
+            1
+          ],
+          [
+            "zoom"
+          ],
+          1,
+          [
+            "match",
+            [
+              "get",
+              "US_Recog"
+            ],
+            "Independent",
+            11,
+            "Dependency or Area of Special Sovereignty",
+            9,
+            8
+          ],
+          9,
+          [
+            "match",
+            [
+              "get",
+              "US_Recog"
+            ],
+            "Independent",
+            28,
+            "Dependency or Area of Special Sovereignty",
+            22,
+            21
+          ]
+        ]
+      }
+    },
+    "admin-1-label": {
+      "maxzoom": 9,
+      "layout": {
+        "text-font": [
+          "DIN Pro Bold",
+          "Arial Unicode MS Bold"
+        ],
+        "text-transform": "uppercase",
+        "text-letter-spacing": 0.15,
+        "text-size": [
+          "interpolate",
+          [
+            "cubic-bezier",
+            0.85,
+            0.7,
+            0.65,
+            1
+          ],
+          [
+            "zoom"
+          ],
+          4,
+          9.5,
+          9,
+          18
+        ],
+        "text-field": [
+          "step",
+          [
+            "zoom"
+          ],
+          [
+            "get",
+            "STUSPS"
+          ],
+          5,
+          [
+            "get",
+            "NAME"
+          ]
+        ]
+      },
+      "paint": {
+        "text-color": "hsl(205, 29%, 71%)",
+        "text-halo-color": "hsl(205, 27%, 100%)",
+        "text-halo-width": 1
+      }
+    },
+    "admin-2-label": {
+      "paint": {
+        "text-color": "hsl(205, 29%, 62%)",
+        "text-halo-color": "hsl(205, 27%, 100%)"
+      }
+    },
+    "admin-0-boundary-label": {
+      "paint": {
+        "text-color": "hsl(205, 29%, 49%)",
+        "text-halo-color": "hsl(205, 27%, 100%)"
+      }
+    }
+  }
+}

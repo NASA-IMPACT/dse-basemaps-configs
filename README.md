@@ -20,6 +20,7 @@ apps load the maps from Mapbox, never from here.
 | `dse-dark-test`      | dark      | `mapbox://styles/teamimpact/cmw9mdld4001r01s1cn4g5ko0` |
 | `dse-satellite-test` | satellite | `mapbox://styles/teamimpact/cmw9mdlzj001s01s19nzzgmu9` |
 | `air4us`             | dark      | `mapbox://styles/teamimpact/cmtkguotl00vu01s08are7fmi` |
+| `disasters-tool`     | light     | `mapbox://styles/teamimpact/cmtkgxnfz007801s29xk147o5` |
 
 ```js
 new mapboxgl.Map({
@@ -41,11 +42,13 @@ everything about states, or `admin-*-label` for all our names.
 
 | Layer                           | Shows                                 | Zoom |
 |---------------------------------|---------------------------------------|------|
+| `admin-0-boundary-bg`           | Glow under country borders (off)      | 4+   |
 | `admin-0-boundary-solid`        | International borders                 | all  |
 | `admin-0-boundary-dotted`       | Other lines of separation             | all  |
 | `admin-0-boundary-dotted-faint` | Special lines                         | all  |
 | `admin-0-boundary-label`        | Names along those lines               | 5+   |
 | `admin-0-label`                 | Country names                         | 1–10 |
+| `admin-1-boundary-bg`           | Glow under state borders (off)        | 8+   |
 | `admin-1-boundary`              | State borders                         | 3+   |
 | `admin-1-label`                 | State names                           | 3+   |
 | `admin-2-boundary`              | County borders                        | 7+   |
