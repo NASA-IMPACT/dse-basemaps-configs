@@ -1044,6 +1044,7 @@
       "url": "mapbox://mapbox.mapbox-streets-v8"
     }
   },
+  "sprite": "mapbox://sprites/mapbox/light-v10",
   "version": 8,
   "zoom": 11
 }
