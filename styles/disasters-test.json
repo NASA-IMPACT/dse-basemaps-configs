@@ -637,6 +637,104 @@
       "layout": {
         "visibility": "none"
       }
+    },
+    "admin-0-boundary-solid": {
+      "paint": {
+        "line-color": "#b3c4d0",
+        "line-width": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          3,
+          0.5,
+          10,
+          2
+        ]
+      }
+    },
+    "admin-0-boundary-dotted": {
+      "paint": {
+        "line-color": "#b3c4d0"
+      }
+    },
+    "admin-0-boundary-dotted-faint": {
+      "paint": {
+        "line-color": "#b3c4d0"
+      }
+    },
+    "admin-1-boundary": {
+      "paint": {
+        "line-color": "#b3c4d0",
+        "line-width": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          7,
+          0.75,
+          12,
+          1.5
+        ],
+        "line-dasharray": [
+          "step",
+          [
+            "zoom"
+          ],
+          [
+            "literal",
+            [
+              2,
+              0
+            ]
+          ],
+          7,
+          [
+            "literal",
+            [
+              2,
+              2,
+              6,
+              2
+            ]
+          ]
+        ],
+        "line-opacity": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          2,
+          0,
+          3,
+          1
+        ]
+      }
+    },
+    "admin-1-boundary-bg": {
+      "layout": {
+        "visibility": "visible"
+      },
+      "paint": {
+        "line-color": "hsl(205, 23%, 67%)"
+      }
+    },
+    "admin-0-boundary-bg": {
+      "layout": {
+        "visibility": "visible"
+      },
+      "paint": {
+        "line-color": "#b3c4d0"
+      }
     }
   }
 }
