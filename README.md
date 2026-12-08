@@ -15,6 +15,7 @@ apps load the maps from Mapbox, never from here.
 | Style                | Look      | Mapbox URL                                             |
 |----------------------|-----------|--------------------------------------------------------|
 | `dse-light`          | light     | `mapbox://styles/teamimpact/cmufz9asp003u01qofj5nblco` |
+| `dse-dark`           | dark      | `mapbox://styles/teamimpact/cmun6n9rh003901rzbejv0t2a` |
 | `dse-satellite`      | satellite | `mapbox://styles/teamimpact/cmun3j3sm002e01rzb83jd0ol` |
 | `dse-test`           | light     | `mapbox://styles/teamimpact/cmuvgrn66001801rw9agg0hue` |
 | `dse-dark-test`      | dark      | `mapbox://styles/teamimpact/cmw9mdld4001r01s1cn4g5ko0` |
