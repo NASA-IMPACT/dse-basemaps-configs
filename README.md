@@ -246,6 +246,13 @@ reviewed.  The pull request's `build` check lists the styles whose built JSON
 the merge changes; those are the styles it will publish.  A change to a shared
 file (a look, `admin-layers.json`, the scripts) can list several styles.
 
+For a PR from this repository into `main`, `preview.yml` creates a separate
+preview style named `<style>-pr-<n>` for each changed style. A PR comment links
+to the Mapbox compare page and to both styles in Studio; each push updates the
+previews. They are deleted when the PR closes or when the merge's publish run
+ends, even if publishing fails. PRs from forks get no preview. Do not name real
+styles `<x>-pr-<n>`: the workflow treats those names as previews.
+
 After the merge, `Publish to Mapbox` (`.github/workflows/publish.yml`) builds
 every style before and after the merge and publishes only the ones that
 changed.  It waits until an approver of the `main` environment (for now
@@ -327,6 +334,7 @@ To delete a style, delete it in Studio and delete `styles/<style>.json` and
 | Script          | Does                                                           |
 |-----------------|----------------------------------------------------------------|
 | `preview.py`    | Serves the styles locally and reloads on every change          |
+| `pr_preview.py` | Creates and deletes PR preview styles and renders their links  |
 | `build.py`      | Builds and validates styles into `build/`                      |
 | `push.py`       | Builds styles and sends them to Mapbox                         |
 | `changed.py`    | Lists the styles whose build changed, for the workflows        |

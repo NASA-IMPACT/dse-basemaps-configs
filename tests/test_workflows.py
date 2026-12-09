@@ -167,6 +167,11 @@ class PublishWorkflow(unittest.TestCase):
 
 
 class Readme(unittest.TestCase):
+    def test_preview_paragraph(self):
+        text = (ROOT / "README.md").read_text()
+        for part in ("preview.yml", "compare", "-pr-<n>", "deleted"):
+            self.assertIn(part, text)
+
     def test_publishing_section(self):
         text = (ROOT / "README.md").read_text()
         for part in ("### Publishing to Mapbox", ".github/workflows/publish.yml", "Run workflow", "approve", "delete it in Studio"):
