@@ -1,0 +1,70 @@
+name: Publish to Mapbox
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      styles:
+        description: "Styles to publish, separated by spaces or commas"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  # Decides what to publish. Holds no secrets and needs no approval.
+  plan:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      styles: ${{ steps.find.outputs.styles }}
+      removed: ${{ steps.find.outputs.removed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Find the styles to publish
+        id: find
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          STYLES_INPUT: ${{ inputs.styles }}
+        run: |
+          if [ "$EVENT" = workflow_dispatch ]; then
+            uv run scripts/changed.py names "$STYLES_INPUT"
+          elif [[ "$BEFORE" =~ ^0+$ ]]; then
+            echo "::error::No commit before this push; publish with a manual run"
+            exit 1
+          else
+            uv run scripts/build.py
+            scripts/build_at.sh "$BEFORE" "$RUNNER_TEMP/before-build"
+            uv run scripts/changed.py diff "$RUNNER_TEMP/before-build" build
+          fi
+
+  # Waits for the main environment's required reviewer, then publishes.
+  publish:
+    needs: plan
+    if: needs.plan.outputs.styles != ''
+    runs-on: ubuntu-latest
+    environment: main
+    concurrency:
+      group: mapbox-publish
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Publish
+        env:
+          MAPBOX_TOKEN: ${{ secrets.MAPBOX_TOKEN }}
+          STYLES: ${{ needs.plan.outputs.styles }}
+        # $STYLES is unquoted on purpose: one argument per style name.
+        run: uv run scripts/push.py $STYLES
