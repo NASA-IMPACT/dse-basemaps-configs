@@ -69,6 +69,7 @@ jobs:
         # $STYLES is unquoted on purpose: one argument per style name.
         run: uv run scripts/push.py $STYLES
 
+  # Deletes the merged PR's previews once its publish run ends, even if it failed.
   cleanup:
     needs: [plan, publish]
     if: always() && github.event_name == 'push'
@@ -78,63 +79,26 @@ jobs:
       contents: read
       pull-requests: write
       actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      SHA: ${{ github.sha }}
+      MAPBOX_TOKEN: ${{ secrets.MAPBOX_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
       - name: Find the merged PR
         id: pr
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          SHA: ${{ github.sha }}
+        # Open PRs that contain this commit are listed too; only the PR merged as it counts.
         run: |
-          pr=$(gh api "repos/$REPO/commits/$SHA/pulls" --jq '.[0].number // empty')
+          pr=$(gh api "repos/$REPO/commits/$SHA/pulls" --jq '[.[] | select(.base.ref == "main" and .merged_at != null and .merge_commit_sha == env.SHA)][0].number // empty')
           if [ -z "$pr" ]; then
-            echo '::notice::No PR for this commit; nothing to clean up'
+            echo '::notice::No PR was merged as this commit; nothing to clean up'
             exit 0
           fi
-          head_ref=$(gh api "repos/$REPO/commits/$SHA/pulls" --jq '.[0].head.ref // empty')
           echo "number=$pr" >> "$GITHUB_OUTPUT"
-          echo "head_ref=$head_ref" >> "$GITHUB_OUTPUT"
-      - name: Delete preview styles
+      - name: Delete preview styles and artifacts
         if: steps.pr.outputs.number != ''
         env:
           PR: ${{ steps.pr.outputs.number }}
-          COMMENT_OUT: ${{ runner.temp }}/preview-comment.md
-          MAPBOX_TOKEN: ${{ secrets.MAPBOX_TOKEN }}
-          MAPBOX_COMPARE_TOKEN: ${{ secrets.MAPBOX_COMPARE_TOKEN }}
-        run: uv run scripts/pr_preview.py delete "$PR" "$COMMENT_OUT"
-      - name: Update preview comment
-        if: steps.pr.outputs.number != ''
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          PR: ${{ steps.pr.outputs.number }}
-          COMMENT_OUT: ${{ runner.temp }}/preview-comment.md
-        run: |
-          if [ -f "$COMMENT_OUT" ]; then
-            id=$(gh api "repos/$REPO/issues/$PR/comments" --paginate --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("### Mapbox previews for this PR"))) | [.created_at, .id] | @tsv' | sort | head -n 1 | cut -f 2)
-            if [ -n "$id" ]; then
-              gh api -X PATCH "repos/$REPO/issues/comments/$id" -F "body=@$COMMENT_OUT"
-            else
-              gh api -X POST "repos/$REPO/issues/$PR/comments" -F "body=@$COMMENT_OUT"
-            fi
-          fi
-      - name: Delete preview artifacts
-        if: steps.pr.outputs.number != ''
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          HEAD_REF: ${{ steps.pr.outputs.head_ref }}
-          PR: ${{ steps.pr.outputs.number }}
-        run: |
-          HEAD_REF=$(printf '%s' "$HEAD_REF" | jq -sRr @uri)
-          SHAS=$(gh api "repos/$REPO/pulls/$PR/commits" --paginate --jq '.[].sha' | paste -sd ' ' -)
-          export SHAS
-          runs=$(gh api "repos/$REPO/actions/runs?event=pull_request&branch=$HEAD_REF" --paginate --jq '.workflow_runs[] | select(.name == "Build") | .head_sha as $sha | select((env.SHAS | split(" ") | index($sha)) != null) | .id')
-          for run in $runs; do
-            artifacts=$(gh api "repos/$REPO/actions/runs/$run/artifacts" --paginate --jq '.artifacts[] | select(.name == "preview" and .expired == false) | .id')
-            for artifact in $artifacts; do
-              gh api -X DELETE "repos/$REPO/actions/artifacts/$artifact"
-            done
-          done
+        run: uv run scripts/pr_preview.py cleanup "$PR"

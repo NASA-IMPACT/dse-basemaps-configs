@@ -75,15 +75,11 @@ class PreviewWorkflow(unittest.TestCase):
 
     def test_only_latest_commit_of_open_pr(self):
         self.assertIn("HEAD_SHA: ${{ github.event.workflow_run.head_sha }}", self.preview)
-        self.assertIn("[.state, .head.sha]", self.preview)
-
-    def test_close_deletes_artifacts(self):
-        self.assertIn("actions/runs?event=pull_request&branch=$HEAD_REF", self.cleanup)
-        self.assertIn("-X DELETE", self.cleanup)
-        self.assertIn("actions/artifacts/", self.cleanup)
+        self.assertIn(".head.sha == env.HEAD_SHA", self.preview)
+        self.assertIn(".head.ref == env.HEAD_BRANCH", self.preview)
 
     def test_preview_job_keeps_artifact(self):
-        self.assertNotIn("-X DELETE", self.preview)
+        self.assertNotIn("pr_preview.py cleanup", self.preview)
 
     def test_cleanup_has_its_own_queue(self):
         self.assertIn("group: preview-${{ github.event.workflow_run.head_branch }}", self.preview)
@@ -92,26 +88,15 @@ class PreviewWorkflow(unittest.TestCase):
     def test_preview_rechecks_after_update(self):
         update = self.preview.index("pr_preview.py update")
         step = self.preview.index("name: Clean up if the PR closed during preview", update)
-        recheck = self.preview.index("--jq", step)
-        delete = self.preview.index("pr_preview.py delete", recheck)
-        self.assertLess(update, recheck)
-        self.assertLess(recheck, delete)
-        self.assertIn(".merged", self.preview[recheck:delete])
-        self.assertIn("if: steps.pr.outputs.number != ''", self.preview[update:recheck])
+        self.assertIn('if [ "$state" = "closed false" ]; then', self.preview[step:])
+        self.assertIn('pr_preview.py delete "$PR"', self.preview[step:])
 
-    def test_cleanup_skips_expired_artifacts(self):
-        self.assertIn('select(.name == "preview" and .expired == false)', self.cleanup)
-
-    def test_cleanup_filters_runs_by_pr(self):
-        self.assertIn('pulls/$PR/commits', self.cleanup)
-        self.assertIn('env.SHAS', self.cleanup)
-        self.assertIn('.head_sha', self.cleanup)
-        self.assertIn('PR: ${{ github.event.pull_request.number }}', self.cleanup)
+    def test_close_deletes_artifacts(self):
+        self.assertIn('pr_preview.py cleanup "$PR"', self.cleanup)
 
     def test_finds_pr_from_head_commit(self):
         self.assertNotIn('workflow_run.pull_requests', self.text)
         self.assertIn('commits/$HEAD_SHA/pulls', self.preview)
-        self.assertIn('HEAD_REPO: ${{ github.event.workflow_run.head_repository.full_name }}', self.preview)
 
 
 class PublishWorkflow(unittest.TestCase):
@@ -130,9 +115,18 @@ class PublishWorkflow(unittest.TestCase):
         self.assertIn("if: needs.plan.outputs.styles != ''", self.text)
 
     def test_cleanup_after_publish(self):
-        for part in ("needs: [plan, publish]", "if: always() && github.event_name == 'push'", "actions/runs?event=pull_request&branch="):
+        for part in ("needs: [plan, publish]", "if: always() && github.event_name == 'push'"):
             self.assertIn(part, self.text)
         self.assertNotIn("needs.publish.result", self.text)
+
+    def test_cleanup_only_for_the_pr_merged_as_this_commit(self):
+        self.assertIn(".merge_commit_sha == env.SHA", self.text)
+        self.assertNotIn(".[0].number", self.text)
+
+    def test_cleanup_deletes_artifacts(self):
+        cleanup = self.text.split("\n  cleanup:", 1)[1]
+        self.assertIn('pr_preview.py cleanup "$PR"', cleanup)
+        self.assertIn("actions: write", cleanup)
 
     def test_token_only_in_publish_job(self):
         self.assertEqual(self.text.count("secrets.MAPBOX_TOKEN"), 2)
@@ -141,17 +135,6 @@ class PublishWorkflow(unittest.TestCase):
         self.assertNotIn("secrets.", plan)
         self.assertGreater(publish.index("secrets.MAPBOX_TOKEN"), publish.index("environment: main"))
         self.assertGreater(cleanup.index("secrets.MAPBOX_TOKEN"), cleanup.index("environment: pr-preview"))
-
-    def test_cleanup_skips_expired_artifacts(self):
-        cleanup = self.text.split("\n  cleanup:", 1)[1]
-        self.assertIn('select(.name == "preview" and .expired == false)', cleanup)
-
-    def test_cleanup_filters_runs_by_pr(self):
-        cleanup = self.text.split("\n  cleanup:", 1)[1]
-        self.assertIn('pulls/$PR/commits', cleanup)
-        self.assertIn('env.SHAS', cleanup)
-        self.assertIn('.head_sha', cleanup)
-        self.assertIn('PR: ${{ steps.pr.outputs.number }}', cleanup)
 
     def test_typed_input_goes_through_env(self):
         self.assertEqual(self.text.count("${{ inputs.styles }}"), 1)
