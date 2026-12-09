@@ -28,9 +28,90 @@ class BuildWorkflow(unittest.TestCase):
         self.assertIn('BASE_SHA=$(git rev-parse HEAD^1)', self.text)
         self.assertNotIn("github.event.pull_request.base.sha", self.text)
 
+    def test_preview_artifact_only_for_this_repo_into_main(self):
+        for part in ("name: preview", "retention-days: 30", "overwrite: true", "actions/upload-artifact@v4", "github.base_ref == 'main'", "github.event.pull_request.head.repo.full_name == github.repository", '"$RUNNER_TEMP/preview/changed.txt"'):
+            self.assertIn(part, self.text)
+
+    def test_no_secrets_in_build(self):
+        self.assertNotIn("secrets.", self.text)
+
     def test_job_still_named_build(self):
         jobs = self.text.split("\njobs:\n", 1)[1]
         self.assertIn("\n  build:\n", "\n" + jobs)
+
+
+class PreviewWorkflow(unittest.TestCase):
+    def setUp(self):
+        self.text = (ROOT / ".github/workflows/preview.yml").read_text()
+        self.preview = self.text.split("\n  preview:", 1)[1].split("\n  cleanup:", 1)[0]
+        self.cleanup = self.text.split("\n  cleanup:", 1)[1]
+
+    def test_triggers(self):
+        for part in ("workflow_run:", "workflows: [Build]", "pull_request_target:", "types: [closed]"):
+            self.assertIn(part, self.text)
+
+    def test_never_checks_out_the_pr(self):
+        import re
+        for section in re.findall(r"- uses: actions/checkout@v4(?:\n(?!\s*- ).*)*", self.text):
+            self.assertNotRegex(section, r"(?m)^\s*ref:")
+            self.assertNotIn("github.event.pull_request.head.sha", section)
+            self.assertNotIn("workflow_run.head_sha", section)
+
+    def test_only_this_repo(self):
+        self.assertIn("head_repository.full_name == github.repository", self.text)
+        self.assertIn("head.repo.full_name == github.repository", self.text)
+
+    def test_merged_prs_are_left_to_publish(self):
+        self.assertIn("github.event.pull_request.merged == false", self.text)
+
+    def test_tokens_only_in_preview_environment(self):
+        for job in (self.preview, self.cleanup):
+            self.assertIn("environment: pr-preview", job)
+            if "secrets." in job:
+                self.assertGreater(job.index("secrets."), job.index("environment: pr-preview"))
+
+    def test_artifact_from_the_triggering_run(self):
+        self.assertIn("run-id: ${{ github.event.workflow_run.id }}", self.preview)
+
+    def test_only_latest_commit_of_open_pr(self):
+        self.assertIn("HEAD_SHA: ${{ github.event.workflow_run.head_sha }}", self.preview)
+        self.assertIn("[.state, .head.sha]", self.preview)
+
+    def test_close_deletes_artifacts(self):
+        self.assertIn("actions/runs?event=pull_request&branch=$HEAD_REF", self.cleanup)
+        self.assertIn("-X DELETE", self.cleanup)
+        self.assertIn("actions/artifacts/", self.cleanup)
+
+    def test_preview_job_keeps_artifact(self):
+        self.assertNotIn("-X DELETE", self.preview)
+
+    def test_cleanup_has_its_own_queue(self):
+        self.assertIn("group: preview-${{ github.event.workflow_run.head_branch }}", self.preview)
+        self.assertIn("group: preview-cleanup-${{ github.event.pull_request.head.ref }}", self.cleanup)
+
+    def test_preview_rechecks_after_update(self):
+        update = self.preview.index("pr_preview.py update")
+        step = self.preview.index("name: Clean up if the PR closed during preview", update)
+        recheck = self.preview.index("--jq", step)
+        delete = self.preview.index("pr_preview.py delete", recheck)
+        self.assertLess(update, recheck)
+        self.assertLess(recheck, delete)
+        self.assertIn(".merged", self.preview[recheck:delete])
+        self.assertIn("if: steps.pr.outputs.number != ''", self.preview[update:recheck])
+
+    def test_cleanup_skips_expired_artifacts(self):
+        self.assertIn('select(.name == "preview" and .expired == false)', self.cleanup)
+
+    def test_cleanup_filters_runs_by_pr(self):
+        self.assertIn('pulls/$PR/commits', self.cleanup)
+        self.assertIn('env.SHAS', self.cleanup)
+        self.assertIn('.head_sha', self.cleanup)
+        self.assertIn('PR: ${{ github.event.pull_request.number }}', self.cleanup)
+
+    def test_finds_pr_from_head_commit(self):
+        self.assertNotIn('workflow_run.pull_requests', self.text)
+        self.assertIn('commits/$HEAD_SHA/pulls', self.preview)
+        self.assertIn('HEAD_REPO: ${{ github.event.workflow_run.head_repository.full_name }}', self.preview)
 
 
 class PublishWorkflow(unittest.TestCase):
