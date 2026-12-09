@@ -66,5 +66,17 @@ class PublishWorkflow(unittest.TestCase):
         self.assertRegex(self.text, r"permissions:\s*\n\s*contents: read")
 
 
+class Readme(unittest.TestCase):
+    def test_publishing_section(self):
+        text = (ROOT / "README.md").read_text()
+        for part in ("### Publishing to Mapbox", ".github/workflows/publish.yml", "Run workflow", "approve", "delete it in Studio"):
+            self.assertIn(part, text)
+        self.assertNotIn("### Pushing to Mapbox", text)
+
+    def test_no_manual_push_after_shared_changes(self):
+        text = " ".join((ROOT / "README.md").read_text().split()).lower()
+        self.assertNotIn("push every style", text)
+
+
 if __name__ == "__main__":
     unittest.main()
