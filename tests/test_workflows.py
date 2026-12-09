@@ -129,10 +129,29 @@ class PublishWorkflow(unittest.TestCase):
         self.assertIn("environment: main", self.text)
         self.assertIn("if: needs.plan.outputs.styles != ''", self.text)
 
+    def test_cleanup_after_publish(self):
+        for part in ("needs: [plan, publish]", "if: always() && github.event_name == 'push'", "actions/runs?event=pull_request&branch="):
+            self.assertIn(part, self.text)
+        self.assertNotIn("needs.publish.result", self.text)
+
     def test_token_only_in_publish_job(self):
-        self.assertEqual(self.text.count("secrets.MAPBOX_TOKEN"), 1)
-        self.assertGreater(self.text.index("secrets.MAPBOX_TOKEN"), self.text.index("environment: main"))
-        self.assertNotIn("secrets.", self.text.split("\n  publish:", 1)[0])
+        self.assertEqual(self.text.count("secrets.MAPBOX_TOKEN"), 2)
+        plan = self.text.split("\n  publish:", 1)[0]
+        publish, cleanup = self.text.split("\n  publish:", 1)[1].split("\n  cleanup:", 1)
+        self.assertNotIn("secrets.", plan)
+        self.assertGreater(publish.index("secrets.MAPBOX_TOKEN"), publish.index("environment: main"))
+        self.assertGreater(cleanup.index("secrets.MAPBOX_TOKEN"), cleanup.index("environment: pr-preview"))
+
+    def test_cleanup_skips_expired_artifacts(self):
+        cleanup = self.text.split("\n  cleanup:", 1)[1]
+        self.assertIn('select(.name == "preview" and .expired == false)', cleanup)
+
+    def test_cleanup_filters_runs_by_pr(self):
+        cleanup = self.text.split("\n  cleanup:", 1)[1]
+        self.assertIn('pulls/$PR/commits', cleanup)
+        self.assertIn('env.SHAS', cleanup)
+        self.assertIn('.head_sha', cleanup)
+        self.assertIn('PR: ${{ steps.pr.outputs.number }}', cleanup)
 
     def test_typed_input_goes_through_env(self):
         self.assertEqual(self.text.count("${{ inputs.styles }}"), 1)
