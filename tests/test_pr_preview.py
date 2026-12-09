@@ -1,3 +1,4 @@
+import importlib
 import json
 import subprocess
 import tempfile
@@ -160,3 +161,47 @@ class Command(unittest.TestCase):
             pr_preview.main()
         self.assertEqual(self.api.call_args.args[0], "delete")
         self.assertIn("No styles change; no previews.", out.read_text())
+
+
+class Paging(unittest.TestCase):
+    def setUp(self):
+        self.request = mock.Mock()
+        fake = types.SimpleNamespace(request=self.request, RequestException=Exception)
+        patcher = mock.patch.dict(sys.modules, {"requests": fake})
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        sys.modules.pop("mapbox", None)
+        self.mapbox = importlib.import_module("mapbox")
+        self.addCleanup(sys.modules.pop, "mapbox", None)
+        self.mapbox._token = "fake"
+
+    def page(self, items, next_url=None, status=200):
+        return types.SimpleNamespace(status_code=status, text="error fake", json=lambda: items,
+                                     links={"next": {"url": next_url}} if next_url else {})
+
+    def test_pages_are_followed_without_the_old_token(self):
+        url = "https://api.mapbox.com/styles/v1/teamimpact?start=p1&access_token=old"
+        self.request.side_effect = [self.page([1], url), self.page([2])]
+        self.assertEqual(self.mapbox.get_all("https://api.mapbox.com/styles/v1/teamimpact"), [1, 2])
+        args, kwargs = self.request.call_args
+        self.assertEqual(args[1], "https://api.mapbox.com/styles/v1/teamimpact?start=p1")
+        self.assertEqual(kwargs["params"]["access_token"], "fake")
+
+    def test_next_page_on_another_host_is_refused(self):
+        self.request.return_value = self.page([1], "http://evil.example/styles?access_token=old")
+        with self.assertRaisesRegex(Fail, "next page is not on https://api.mapbox.com"):
+            self.mapbox.get_all("https://api.mapbox.com/styles/v1/teamimpact")
+        self.assertEqual(self.request.call_count, 1)
+
+    def test_token_across_the_cut_is_redacted(self):
+        page = self.page([], status=403)
+        page.text = "x" * 498 + "fake"
+        self.request.return_value = page
+        with self.assertRaises(Fail) as caught:
+            self.mapbox.get_all("https://api.mapbox.com/styles/v1/teamimpact")
+        self.assertNotIn("fa", str(caught.exception)[-10:])
+
+    def test_error_redacts_token(self):
+        self.request.return_value = self.page([], status=403)
+        with self.assertRaisesRegex(Fail, r"GET .*HTTP 403 error \[redacted\]"):
+            self.mapbox.get_all("https://api.mapbox.com/styles/v1/teamimpact")
