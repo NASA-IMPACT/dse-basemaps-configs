@@ -7,7 +7,8 @@
   uv run scripts/changed.py names <text>
 
 Both print a report and, inside GitHub Actions, write the step outputs
-styles=, removed= and new= and the job summary.
+new= (styles to create), changed= (styles to update) and removed= (styles
+to delete), which never overlap, and the job summary.
 """
 import os
 import re
@@ -59,14 +60,14 @@ def deleted_names(before_styles, after_styles):
     return removed
 
 
-def new_styles(changed):
-    return [name for name in changed if "id" not in load_style(name)]
+def split_new(changed):
+    new = [name for name in changed if "id" not in load_style(name)]
+    return new, [name for name in changed if name not in new]
 
 
-def report(changed, removed, new=()):
-    new_set = set(new)
-    lines = ["### Styles to publish"]
-    lines += [f"- `{name}` (new: created on merge)" if name in new_set else f"- `{name}`" for name in changed] or ["No styles change."]
+def report(new, changed, removed):
+    publish = [f"- `{name}`" for name in changed] + [f"- `{name}` (new: created on merge)" for name in new]
+    lines = ["### Styles to publish"] + (publish or ["No styles change."])
     if removed:
         lines += ["", "### Styles to delete"]
         lines += [f"- `{name}`" for name in removed]
@@ -81,12 +82,12 @@ def append(key, text):
             f.write(text)
 
 
-def write_outputs(changed, removed, new=()):
-    text = report(changed, removed, new)
-    append("GITHUB_OUTPUT", f"styles={' '.join(changed)}\nremoved={' '.join(removed)}\nnew={' '.join(new)}\n")
+def write_outputs(new, changed, removed):
+    text = report(new, changed, removed)
+    append("GITHUB_OUTPUT", f"new={' '.join(new)}\nchanged={' '.join(changed)}\nremoved={' '.join(removed)}\n")
     append("GITHUB_STEP_SUMMARY", text)
     print(text, end="")
-    print(f"::notice title=Styles to publish::{', '.join(changed) or 'none'}")
+    print(f"::notice title=Styles to publish::{', '.join(changed + new) or 'none'}")
     if removed:
         print(f"::warning title=Styles to delete::{', '.join(removed)} will be deleted from Mapbox on merge")
 
@@ -99,9 +100,9 @@ def main():
             changed, removed = compare(before, after)
             if (before / "styles").is_dir():
                 removed = deleted_names(before / "styles", STYLES_DIR)
-            write_outputs(changed, removed, new_styles(changed))
+            write_outputs(*split_new(changed), removed)
         elif len(args) == 2 and args[0] == "names":
-            write_outputs(parse_names(args[1]), [])
+            write_outputs([], parse_names(args[1]), [])
         else:
             print("usage: uv run scripts/changed.py diff <before_dir> <after_dir> | names <text>", file=sys.stderr)
             sys.exit(1)

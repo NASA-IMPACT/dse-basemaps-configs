@@ -78,18 +78,18 @@ class ParseNames(unittest.TestCase):
 
 class Outputs(unittest.TestCase):
     def test_report_lists_styles_and_removed(self):
-        text = changed.report(["dse-test"], ["old"])
+        text = changed.report([], ["dse-test"], ["old"])
         for part in ("### Styles to publish", "- `dse-test`", "### Styles to delete", "- `old`", "Merging deletes these from Mapbox after approval"):
             self.assertIn(part, text)
         self.assertNotIn("Mapbox Studio", text)
 
     def test_report_with_nothing_changed(self):
-        text = changed.report([], [])
+        text = changed.report([], [], [])
         self.assertIn("No styles change.", text)
         self.assertNotIn("### Styles to delete", text)
 
     def test_new_style_is_marked(self):
-        text = changed.report(["a", "b"], [], ["a"])
+        text = changed.report(["a"], ["b"], [])
         self.assertIn("- `a` (new: created on merge)", text)
         self.assertIn("\n- `b`\n", text)
 
@@ -97,32 +97,31 @@ class Outputs(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             output, summary = Path(tmp) / "output", Path(tmp) / "summary"
             with mock.patch.dict(os.environ, {"GITHUB_OUTPUT": str(output), "GITHUB_STEP_SUMMARY": str(summary)}):
-                changed.write_outputs(["a", "b"], ["c"])
+                changed.write_outputs([], ["a", "b"], ["c"])
             lines = output.read_text().splitlines()
-            self.assertIn("styles=a b", lines)
-            self.assertIn("removed=c", lines)
-            self.assertIn("new=", lines)
+            self.assertEqual(lines, ["new=", "changed=a b", "removed=c"])
             self.assertIn("- `a`", summary.read_text())
 
     def test_new_written_to_github_output(self):
         with tempfile.TemporaryDirectory() as tmp:
             output = Path(tmp) / "output"
             with mock.patch.dict(os.environ, {"GITHUB_OUTPUT": str(output)}):
-                changed.write_outputs(["a", "b"], ["c"], ["a"])
-            lines = output.read_text().splitlines()
-            self.assertIn("styles=a b", lines)
-            self.assertIn("removed=c", lines)
-            self.assertIn("new=a", lines)
-            output.write_text("")
-            with mock.patch.dict(os.environ, {"GITHUB_OUTPUT": str(output)}):
-                changed.write_outputs(["a", "b"], ["c"])
-            self.assertIn("new=", output.read_text().splitlines())
+                changed.write_outputs(["a"], ["b"], ["c"])
+            self.assertEqual(output.read_text().splitlines(), ["new=a", "changed=b", "removed=c"])
 
-    def test_new_styles_have_no_id(self):
-        self.assertEqual(changed.new_styles(["dse-test"]), [])
-        fake = {"a": {}, "b": {"id": "x"}}
+    def test_split_new_by_id(self):
+        self.assertEqual(changed.split_new(["dse-test"]), ([], ["dse-test"]))
+        fake = {"a": {}, "b": {"id": "x"}, "c": {}}
         with mock.patch.object(changed, "load_style", side_effect=lambda name: fake[name]):
-            self.assertEqual(changed.new_styles(["a", "b"]), ["a"])
+            self.assertEqual(changed.split_new(["a", "b", "c"]), (["a", "c"], ["b"]))
+
+    def test_names_command_puts_typed_names_in_changed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / "output"
+            with mock.patch.dict(os.environ, {"GITHUB_OUTPUT": str(output)}), \
+                 mock.patch.object(sys, "argv", ["changed.py", "names", "dse-test"]):
+                changed.main()
+            self.assertEqual(output.read_text().splitlines(), ["new=", "changed=dse-test", "removed="])
 
     def test_names_command_rejects_unknown_style(self):
         result = subprocess.run(
@@ -170,9 +169,37 @@ class DeletedNames(unittest.TestCase):
              mock.patch.dict(os.environ, {"GITHUB_OUTPUT": str(output)}), \
              mock.patch.object(sys, "argv", ["changed.py", "diff", str(before_build), str(after_build)]):
             changed.main()
-        lines = output.read_text().splitlines()
-        self.assertIn("styles=b", lines)
-        self.assertIn("removed=", lines)
+        self.assertEqual(output.read_text().splitlines(), ["new=", "changed=b", "removed="])
+
+    def test_diff_lists_never_overlap(self):
+        before_build = Path(self.before.name) / "before"
+        after_build = Path(self.before.name) / "after"
+        before_styles = before_build / "styles"
+        after_styles = Path(self.after.name)
+        for folder in (before_build, after_build, before_styles):
+            folder.mkdir()
+        write(before_build, "kept", {"name": "kept", "layers": []})
+        write(after_build, "kept", {"name": "kept", "layers": []})
+        write(before_build, "edited", {"name": "edited", "layers": []})
+        write(after_build, "edited", {"name": "edited", "layers": [{"id": "x"}]})
+        write(before_build, "gone", {"name": "gone", "layers": []})
+        write(after_build, "fresh", {"name": "fresh", "layers": []})
+        write(before_styles, "kept", {"id": "id-kept"})
+        write(before_styles, "edited", {"id": "id-edited"})
+        write(before_styles, "gone", {"id": "id-gone"})
+        write(after_styles, "kept", {"id": "id-kept"})
+        write(after_styles, "edited", {"id": "id-edited"})
+        write(after_styles, "fresh", {"look": "light"})
+        output = Path(self.before.name) / "output"
+        with mock.patch.object(changed, "STYLES_DIR", after_styles), \
+             mock.patch.object(changed, "load_style", side_effect=lambda n: json.loads((after_styles / f"{n}.json").read_text())), \
+             mock.patch.dict(os.environ, {"GITHUB_OUTPUT": str(output)}), \
+             mock.patch.object(sys, "argv", ["changed.py", "diff", str(before_build), str(after_build)]):
+            changed.main()
+        lists = dict(line.split("=", 1) for line in output.read_text().splitlines())
+        self.assertEqual(lists, {"new": "fresh", "changed": "edited", "removed": "gone"})
+        names = [name for value in lists.values() for name in value.split()]
+        self.assertEqual(len(names), len(set(names)))
 
 
 if __name__ == "__main__":

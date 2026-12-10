@@ -6,7 +6,6 @@ import sys
 
 import build
 from common import ROOT, Fail, load_json, load_style, rel, step, style_path
-from mapbox import USERNAME, api
 
 STYLES = "https://api.mapbox.com/styles/v1"
 STEPS = 3
@@ -26,6 +25,8 @@ def read_build(name):
 
 
 def update(style_id, style, suffix=""):
+    from mapbox import USERNAME, api
+
     r = api("patch", f"{STYLES}/{USERNAME}/{style_id}{suffix}", json=style)
     if len(r.get("layers", [])) != len(style["layers"]):
         raise Fail(f"Mapbox returned {len(r.get('layers', []))} layers, sent {len(style['layers'])}")
