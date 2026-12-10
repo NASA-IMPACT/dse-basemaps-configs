@@ -79,13 +79,19 @@ class ParseNames(unittest.TestCase):
 class Outputs(unittest.TestCase):
     def test_report_lists_styles_and_removed(self):
         text = changed.report(["dse-test"], ["old"])
-        for part in ("### Styles to publish", "- `dse-test`", "### Removed styles", "- `old`", "Delete these in Mapbox Studio"):
+        for part in ("### Styles to publish", "- `dse-test`", "### Styles to delete", "- `old`", "Merging deletes these from Mapbox after approval"):
             self.assertIn(part, text)
+        self.assertNotIn("Mapbox Studio", text)
 
     def test_report_with_nothing_changed(self):
         text = changed.report([], [])
         self.assertIn("No styles change.", text)
-        self.assertNotIn("### Removed styles", text)
+        self.assertNotIn("### Styles to delete", text)
+
+    def test_new_style_is_marked(self):
+        text = changed.report(["a", "b"], [], ["a"])
+        self.assertIn("- `a` (new: created on merge)", text)
+        self.assertIn("\n- `b`\n", text)
 
     def test_outputs_written_to_github_files(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -95,7 +101,28 @@ class Outputs(unittest.TestCase):
             lines = output.read_text().splitlines()
             self.assertIn("styles=a b", lines)
             self.assertIn("removed=c", lines)
+            self.assertIn("new=", lines)
             self.assertIn("- `a`", summary.read_text())
+
+    def test_new_written_to_github_output(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / "output"
+            with mock.patch.dict(os.environ, {"GITHUB_OUTPUT": str(output)}):
+                changed.write_outputs(["a", "b"], ["c"], ["a"])
+            lines = output.read_text().splitlines()
+            self.assertIn("styles=a b", lines)
+            self.assertIn("removed=c", lines)
+            self.assertIn("new=a", lines)
+            output.write_text("")
+            with mock.patch.dict(os.environ, {"GITHUB_OUTPUT": str(output)}):
+                changed.write_outputs(["a", "b"], ["c"])
+            self.assertIn("new=", output.read_text().splitlines())
+
+    def test_new_styles_have_no_id(self):
+        self.assertEqual(changed.new_styles(["dse-test"]), [])
+        fake = {"a": {}, "b": {"id": "x"}}
+        with mock.patch.object(changed, "load_style", side_effect=lambda name: fake[name]):
+            self.assertEqual(changed.new_styles(["a", "b"]), ["a"])
 
     def test_names_command_rejects_unknown_style(self):
         result = subprocess.run(
@@ -103,6 +130,49 @@ class Outputs(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 1)
         self.assertIn("no style nope", result.stderr)
+
+
+class DeletedNames(unittest.TestCase):
+    def setUp(self):
+        self.before = tempfile.TemporaryDirectory()
+        self.after = tempfile.TemporaryDirectory()
+        self.addCleanup(self.before.cleanup)
+        self.addCleanup(self.after.cleanup)
+
+    def test_rename_deletes_nothing(self):
+        write(self.before.name, "a", {"id": "id1"})
+        write(self.after.name, "b", {"id": "id1"})
+        self.assertEqual(changed.deleted_names(Path(self.before.name), Path(self.after.name)), [])
+
+    def test_removed_file_with_id_is_listed(self):
+        write(self.before.name, "old", {"id": "id2"})
+        self.assertEqual(changed.deleted_names(Path(self.before.name), Path(self.after.name)), ["old"])
+
+    def test_removed_file_without_id_deletes_nothing(self):
+        write(self.before.name, "draft", {"look": "light"})
+        self.assertEqual(changed.deleted_names(Path(self.before.name), Path(self.after.name)), [])
+
+    def test_diff_command_uses_before_styles_and_skips_rename(self):
+        before_build = Path(self.before.name) / "before"
+        after_build = Path(self.before.name) / "after"
+        before_styles = before_build / "styles"
+        after_styles = Path(self.after.name)
+        before_build.mkdir()
+        after_build.mkdir()
+        before_styles.mkdir()
+        write(before_build, "a", {"name": "a"})
+        write(after_build, "b", {"name": "b"})
+        write(before_styles, "a", {"id": "id1"})
+        write(after_styles, "b", {"id": "id1"})
+        output = Path(self.before.name) / "output"
+        with mock.patch.object(changed, "STYLES_DIR", after_styles), \
+             mock.patch.object(changed, "load_style", side_effect=lambda n: json.loads((after_styles / f"{n}.json").read_text())), \
+             mock.patch.dict(os.environ, {"GITHUB_OUTPUT": str(output)}), \
+             mock.patch.object(sys, "argv", ["changed.py", "diff", str(before_build), str(after_build)]):
+            changed.main()
+        lines = output.read_text().splitlines()
+        self.assertIn("styles=b", lines)
+        self.assertIn("removed=", lines)
 
 
 if __name__ == "__main__":
