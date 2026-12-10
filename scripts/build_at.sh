@@ -26,3 +26,7 @@ shopt -s nullglob
 for f in "$tmp"/build/*.json; do
   cp "$f" "$out/"
 done
+mkdir -p "$out/styles"
+for f in "$tmp"/styles/*.json; do
+  [ -f "$f" ] && cp "$f" "$out/styles/"
+done

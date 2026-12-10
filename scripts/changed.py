@@ -7,14 +7,15 @@
   uv run scripts/changed.py names <text>
 
 Both print a report and, inside GitHub Actions, write the step outputs
-styles= and removed= and the job summary.
+new= (styles to create), changed= (styles to update) and removed= (styles
+to delete), which never overlap, and the job summary.
 """
 import os
 import re
 import sys
 from pathlib import Path
 
-from common import Fail, load_json, style_names
+from common import STYLES_DIR, Fail, load_json, load_style, style_names
 
 
 def built(folder):
@@ -39,13 +40,38 @@ def parse_names(text):
     return names
 
 
-def report(changed, removed):
-    lines = ["### Styles to publish"]
-    lines += [f"- `{name}`" for name in changed] or ["No styles change."]
+def style_ids(folder):
+    ids = {}
+    for path in sorted(Path(folder).glob("*.json")):
+        style_id = load_json(path).get("id")
+        if style_id:
+            ids[path.stem] = style_id
+    return ids
+
+
+def deleted_names(before_styles, after_styles):
+    after_ids = set(style_ids(after_styles).values())
+    seen = set()
+    removed = []
+    for name, style_id in style_ids(before_styles).items():
+        if style_id not in after_ids and style_id not in seen:
+            seen.add(style_id)
+            removed.append(name)
+    return removed
+
+
+def split_new(changed):
+    new = [name for name in changed if "id" not in load_style(name)]
+    return new, [name for name in changed if name not in new]
+
+
+def report(new, changed, removed):
+    publish = [f"- `{name}`" for name in changed] + [f"- `{name}` (new: created on merge)" for name in new]
+    lines = ["### Styles to publish"] + (publish or ["No styles change."])
     if removed:
-        lines += ["", "### Removed styles"]
+        lines += ["", "### Styles to delete"]
         lines += [f"- `{name}`" for name in removed]
-        lines += ["", "Delete these in Mapbox Studio; the workflow does not delete styles."]
+        lines += ["", "Merging deletes these from Mapbox after approval."]
     return "\n".join(lines) + "\n"
 
 
@@ -56,23 +82,27 @@ def append(key, text):
             f.write(text)
 
 
-def write_outputs(changed, removed):
-    text = report(changed, removed)
-    append("GITHUB_OUTPUT", f"styles={' '.join(changed)}\nremoved={' '.join(removed)}\n")
+def write_outputs(new, changed, removed):
+    text = report(new, changed, removed)
+    append("GITHUB_OUTPUT", f"new={' '.join(new)}\nchanged={' '.join(changed)}\nremoved={' '.join(removed)}\n")
     append("GITHUB_STEP_SUMMARY", text)
     print(text, end="")
-    print(f"::notice title=Styles to publish::{', '.join(changed) or 'none'}")
+    print(f"::notice title=Styles to publish::{', '.join(changed + new) or 'none'}")
     if removed:
-        print(f"::warning title=Removed styles::{', '.join(removed)} — delete them in Mapbox Studio")
+        print(f"::warning title=Styles to delete::{', '.join(removed)} will be deleted from Mapbox on merge")
 
 
 def main():
     args = sys.argv[1:]
     try:
         if len(args) == 3 and args[0] == "diff":
-            write_outputs(*compare(Path(args[1]), Path(args[2])))
+            before, after = Path(args[1]), Path(args[2])
+            changed, removed = compare(before, after)
+            if (before / "styles").is_dir():
+                removed = deleted_names(before / "styles", STYLES_DIR)
+            write_outputs(*split_new(changed), removed)
         elif len(args) == 2 and args[0] == "names":
-            write_outputs(parse_names(args[1]), [])
+            write_outputs([], parse_names(args[1]), [])
         else:
             print("usage: uv run scripts/changed.py diff <before_dir> <after_dir> | names <text>", file=sys.stderr)
             sys.exit(1)

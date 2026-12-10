@@ -6,8 +6,8 @@ import json
 import sys
 
 import build
+import push
 from common import ROOT, Fail, load_json, load_style, rel, step, style_path, write_atomic
-from mapbox import USERNAME, api
 
 STYLES = "https://api.mapbox.com/styles/v1"
 STEPS = 3
@@ -21,7 +21,18 @@ def check_entry(name):
 
 
 def create_style(name):
+    from mapbox import USERNAME, api, get_all
+
     style = load_json(ROOT / f"build/{name}.json")
+    matches = [s for s in get_all(f"{STYLES}/{USERNAME}") if s.get("name") == name]
+    if len(matches) > 1:
+        ids = ", ".join(s.get("id", "?") for s in matches)
+        raise Fail(f"{len(matches)} styles named {name} on Mapbox ({ids}); remove duplicates in Studio")
+    if len(matches) == 1:
+        style_id = matches[0]["id"]
+        push.update(style_id, style, "/draft")
+        _, message = push.update(style_id, style)
+        return style_id, f"{style_id} (existing, updated), {message}"
     r = api("post", f"{STYLES}/{USERNAME}", json=style)
     if not r.get("id"):
         raise Fail(f"Mapbox returned no style id: {str(r)[:500]}")

@@ -38,7 +38,18 @@ def live_id(name):
     return load_json(path).get("id") if path.exists() else None
 
 
-def render(previews, compare_token):
+def read_removed(build_dir):
+    path = Path(build_dir) / "removed.txt"
+    if not path.exists():
+        return []
+    names = [line.strip() for line in path.read_text().splitlines() if line.strip()]
+    for name in names:
+        if not re.fullmatch(NAME, name):
+            raise Fail(f"bad style name {name}")
+    return names
+
+
+def render(previews, compare_token, removed=()):
     lines = [HEADER]
     for name, preview_id in sorted(previews.items()):
         links = []
@@ -49,7 +60,14 @@ def render(previews, compare_token):
         if live:
             links.append(f"[live]({studio_url(live)})")
         lines.append(f"- `{name}`: " + " | ".join(links))
-    if not previews:
+    if removed:
+        if previews:
+            lines.append("")
+        lines.append("### To be deleted on merge")
+        for name in sorted(removed):
+            live = live_id(name)
+            lines.append(f"- `{name}`: [live]({studio_url(live)})" if live else f"- `{name}`")
+    if not previews and not removed:
         lines.append("No styles change; no previews.")
     return "\n".join(lines) + "\n"
 
@@ -158,9 +176,11 @@ def main():
     try:
         existing = find_previews(pr)
         if args[0] == "update":
-            previews = update(pr, Path(args[2]), existing)
+            build_dir = Path(args[2])
+            previews = update(pr, build_dir, existing)
+            removed = read_removed(build_dir)
             # A comment that already exists is always refreshed, so a rerun fixes stale links.
-            post_comment(pr, render(previews, os.environ.get("MAPBOX_COMPARE_TOKEN")), create=bool(previews or existing))
+            post_comment(pr, render(previews, os.environ.get("MAPBOX_COMPARE_TOKEN"), removed), create=bool(previews or existing or removed))
         else:
             delete_all(existing)
             post_comment(pr, f"{HEADER}\nThe PR is closed; its previews are deleted.\n", create=bool(existing))

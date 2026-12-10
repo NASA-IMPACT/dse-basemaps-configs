@@ -32,12 +32,27 @@ class BuildWorkflow(unittest.TestCase):
         for part in ("name: preview", "retention-days: 30", "overwrite: true", "actions/upload-artifact@v4", "github.base_ref == 'main'", "github.event.pull_request.head.repo.full_name == github.repository", '"$RUNNER_TEMP/preview/changed.txt"'):
             self.assertIn(part, self.text)
 
+    def test_removed_list_goes_to_the_preview(self):
+        self.assertIn("REMOVED: ${{ steps.list.outputs.removed }}", self.text)
+        self.assertIn('"$RUNNER_TEMP/preview/removed.txt"', self.text)
+
+    def test_new_and_changed_styles_go_to_the_preview(self):
+        for part in ("NEW: ${{ steps.list.outputs.new }}", "CHANGED: ${{ steps.list.outputs.changed }}", "for name in $NEW $CHANGED; do"):
+            self.assertIn(part, self.text)
+        self.assertNotIn("outputs.styles", self.text)
+
     def test_no_secrets_in_build(self):
         self.assertNotIn("secrets.", self.text)
 
     def test_job_still_named_build(self):
         jobs = self.text.split("\njobs:\n", 1)[1]
         self.assertIn("\n  build:\n", "\n" + jobs)
+
+    def test_build_has_no_workflow_dispatch(self):
+        self.assertNotIn("workflow_dispatch:", self.text)
+        for step_name in ("name: List the styles this PR would publish", "name: Save the changed styles for the preview"):
+            section = self.text.split(step_name, 1)[1].split("\n      - name:", 1)[0]
+            self.assertIn("github.event_name == 'pull_request'", section)
 
 
 class PreviewWorkflow(unittest.TestCase):
@@ -112,7 +127,7 @@ class PublishWorkflow(unittest.TestCase):
 
     def test_publish_waits_for_approval(self):
         self.assertIn("environment: main", self.text)
-        self.assertIn("if: needs.plan.outputs.styles != ''", self.text)
+        self.assertIn("if: needs.plan.outputs.new != '' || needs.plan.outputs.changed != '' || needs.plan.outputs.removed != ''", self.text)
 
     def test_cleanup_after_publish(self):
         for part in ("needs: [plan, publish]", "if: always() && github.event_name == 'push'"):
@@ -148,6 +163,80 @@ class PublishWorkflow(unittest.TestCase):
     def test_least_privilege(self):
         self.assertRegex(self.text, r"permissions:\s*\n\s*contents: read")
 
+    def test_delete_after_merge_only(self):
+        for part in (
+            "name: Delete removed styles",
+            "if: github.event_name == 'push' && needs.plan.outputs.removed != ''",
+            'scripts/remove.py --at "$BEFORE" $REMOVED',
+            "BEFORE: ${{ github.event.before }}",
+        ):
+            self.assertIn(part, self.text)
+        self.assertGreater(self.text.index("name: Delete removed styles"), self.text.index("environment: main"))
+
+    def test_removed_only_merge_publishes(self):
+        publish = self.text.split("\n  publish:", 1)[1].split("\n  cleanup:", 1)[0]
+        if_line = next(line for line in publish.splitlines() if line.strip().startswith("if:"))
+        self.assertIn("needs.plan.outputs.removed != ''", if_line)
+        self.assertIn("fetch-depth: 0", publish)
+
+    def publish_steps(self):
+        publish = self.text.split("\n  publish:", 1)[1].split("\n  cleanup:", 1)[0]
+        return {step.split("\n", 1)[0]: step for step in publish.split("\n      - ")[1:]}
+
+    def test_plan_outputs_the_three_lists(self):
+        plan = self.text.split("\n  publish:", 1)[0]
+        for name in ("new", "changed", "removed"):
+            self.assertIn(f"{name}: ${{{{ steps.find.outputs.{name} }}}}", plan)
+        self.assertNotIn("outputs.styles", self.text)
+        self.assertNotRegex(self.text, r"\$STYLES\b")
+
+    def test_steps_run_in_order(self):
+        names = [name for name in self.publish_steps() if name.startswith("name: ")]
+        self.assertEqual(names, ["name: Create new styles", "name: Update changed styles", "name: Delete removed styles", "name: Open the id PR"])
+
+    def test_each_script_gets_only_its_own_list(self):
+        steps = self.publish_steps()
+        for name, script, own in (
+            ("Create new styles", "uv run scripts/create.py $NEW", "new"),
+            ("Update changed styles", "uv run scripts/push.py $CHANGED", "changed"),
+            ("Delete removed styles", 'uv run scripts/remove.py --at "$BEFORE" $REMOVED', "removed"),
+        ):
+            step = steps[f"name: {name}"]
+            self.assertIn(f"needs.plan.outputs.{own} != ''", step.split("\n", 2)[1])
+            self.assertIn(f"{own.upper()}: ${{{{ needs.plan.outputs.{own} }}}}", step)
+            self.assertIn(script, step)
+            for other in {"new", "changed", "removed"} - {own}:
+                self.assertNotIn(f"outputs.{other}", step)
+                self.assertNotIn(f"${other.upper()}", step)
+        publish = "".join(steps.values())
+        for script in ("scripts/create.py", "scripts/push.py", "scripts/remove.py"):
+            self.assertEqual(publish.count(script), 1, script)
+
+    def test_id_pr_only_for_new_styles(self):
+        publish = self.text.split("\n  publish:", 1)[1].split("\n  cleanup:", 1)[0]
+        step = publish.split("name: Open the id PR", 1)[1]
+        for part in (
+            "if: needs.plan.outputs.new != ''",
+            "gh pr create --base main",
+            "Select **Approve workflows to run** in this PR to start its build check.",
+            "mapbox-ids/${GITHUB_SHA::7}",
+        ):
+            self.assertIn(part, step)
+        self.assertNotIn("gh workflow run", step)
+
+    def test_publish_permissions(self):
+        plan = self.text.split("\n  publish:", 1)[0]
+        publish = self.text.split("\n  publish:", 1)[1].split("\n  cleanup:", 1)[0]
+        self.assertNotIn("write", plan)
+        for perm in ("contents: write", "pull-requests: write"):
+            self.assertIn(perm, publish)
+        self.assertNotIn("actions: write", publish)
+
+    def test_publish_env_has_gh_and_before(self):
+        publish = self.text.split("\n  publish:", 1)[1].split("\n  cleanup:", 1)[0]
+        self.assertIn("GH_TOKEN: ${{ github.token }}", publish)
+        self.assertIn("BEFORE: ${{ github.event.before }}", publish)
+
 
 class Readme(unittest.TestCase):
     def test_preview_paragraph(self):
@@ -157,9 +246,28 @@ class Readme(unittest.TestCase):
 
     def test_publishing_section(self):
         text = (ROOT / "README.md").read_text()
-        for part in ("### Publishing to Mapbox", ".github/workflows/publish.yml", "Run workflow", "approve", "delete it in Studio"):
+        for part in ("### Publishing to Mapbox", ".github/workflows/publish.yml", "Run workflow", "approve"):
             self.assertIn(part, text)
         self.assertNotIn("### Pushing to Mapbox", text)
+
+    def test_create_and_delete_through_prs(self):
+        text = (ROOT / "README.md").read_text()
+        self.assertIn("id PR", text)
+        self.assertIn("deleted from Mapbox", text)
+        self.assertIn("styles:list", text)
+        self.assertIn("reusing a single existing Mapbox style with the same name", text)
+        self.assertNotIn("delete it in Studio", text)
+
+    def test_three_lists_and_their_steps(self):
+        text = " ".join((ROOT / "README.md").read_text().split())
+        for part in (
+            "three lists that never overlap",
+            "**new**", "*Create new styles* runs `create.py`",
+            "**changed**", "*Update changed styles* runs `push.py`",
+            "**removed**", "*Delete removed styles* runs `remove.py`",
+            "typed names go into the changed list",
+        ):
+            self.assertIn(part, text)
 
     def test_no_manual_push_after_shared_changes(self):
         text = " ".join((ROOT / "README.md").read_text().split()).lower()
