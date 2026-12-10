@@ -19,7 +19,8 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     outputs:
-      styles: ${{ steps.find.outputs.styles }}
+      new: ${{ steps.find.outputs.new }}
+      changed: ${{ steps.find.outputs.changed }}
       removed: ${{ steps.find.outputs.removed }}
     steps:
       - uses: actions/checkout@v4
@@ -50,24 +51,58 @@ jobs:
   # Waits for the main environment's required reviewer, then publishes.
   publish:
     needs: plan
-    if: needs.plan.outputs.styles != ''
+    if: needs.plan.outputs.new != '' || needs.plan.outputs.changed != '' || needs.plan.outputs.removed != ''
     runs-on: ubuntu-latest
     environment: main
+    permissions:
+      contents: write
+      pull-requests: write
     concurrency:
       group: mapbox-publish
       cancel-in-progress: false
+    env:
+      MAPBOX_TOKEN: ${{ secrets.MAPBOX_TOKEN }}
+      BEFORE: ${{ github.event.before }}
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: astral-sh/setup-uv@v5
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Publish
+      - name: Create new styles
+        if: needs.plan.outputs.new != ''
         env:
-          MAPBOX_TOKEN: ${{ secrets.MAPBOX_TOKEN }}
-          STYLES: ${{ needs.plan.outputs.styles }}
-        # $STYLES is unquoted on purpose: one argument per style name.
-        run: uv run scripts/push.py $STYLES
+          NEW: ${{ needs.plan.outputs.new }}
+        # $NEW is unquoted on purpose: one argument per style name.
+        run: uv run scripts/create.py $NEW
+      - name: Update changed styles
+        if: needs.plan.outputs.changed != ''
+        env:
+          CHANGED: ${{ needs.plan.outputs.changed }}
+        # $CHANGED is unquoted on purpose: one argument per style name.
+        run: uv run scripts/push.py $CHANGED
+      - name: Delete removed styles
+        if: github.event_name == 'push' && needs.plan.outputs.removed != ''
+        env:
+          REMOVED: ${{ needs.plan.outputs.removed }}
+        # $REMOVED is unquoted on purpose: one argument per style name.
+        run: uv run scripts/remove.py --at "$BEFORE" $REMOVED
+      - name: Open the id PR
+        if: needs.plan.outputs.new != ''
+        env:
+          NEW: ${{ needs.plan.outputs.new }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          branch="mapbox-ids/${GITHUB_SHA::7}"
+          git switch -c "$branch"
+          git add styles/
+          git commit -m "chore(styles): record Mapbox ids for $NEW"
+          git push origin "$branch"
+          gh pr create --base main --head "$branch" --title "Record Mapbox ids for $NEW" --body "Adds the ids Mapbox gave the new styles. Merging this publishes nothing. Select **Approve workflows to run** in this PR to start its build check."
 
   # Deletes the merged PR's previews once its publish run ends, even if it failed.
   cleanup:

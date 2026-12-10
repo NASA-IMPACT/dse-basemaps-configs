@@ -152,10 +152,10 @@ override can also use `"$color.<key>"` itself.
    [Access tokens](https://account.mapbox.com/access-tokens/) and put them in
    `.env` (which Git ignores):
 
-   | Variable              | Used by                | Token                                                       |
-   |-----------------------|------------------------|-------------------------------------------------------------|
-   | `MAPBOX_PUBLIC_TOKEN` | `preview.py`           | the account's default public token (`pk.`)                  |
-   | `MAPBOX_TOKEN`        | `push.py`, `create.py` | secret, with `styles:read` and `styles:write`               |
+   | Variable              | Used by                | Token                                                          |
+   |-----------------------|------------------------|----------------------------------------------------------------|
+   | `MAPBOX_PUBLIC_TOKEN` | `preview.py`           | the account's default public token (`pk.`)                     |
+   | `MAPBOX_TOKEN`        | `push.py`, `create.py` | secret, with `styles:read`, `styles:write` and `styles:list`   |
    | `MAPBOX_TOKEN`        | `upload.py`            | secret, with `tilesets:read`, `tilesets:write`, `tilesets:list` |
 
    ```sh
@@ -243,32 +243,49 @@ or the basemap for that.  Property names and values are in the
 
 Preview the change locally, open a pull request, and merge it once it is
 reviewed.  The pull request's `build` check lists the styles whose built JSON
-the merge changes; those are the styles it will publish.  A change to a shared
+the merge changes (noting any new style to be created and any style to be
+deleted); those are the styles it will publish.  A change to a shared
 file (a look, `admin-layers.json`, the scripts) can list several styles.
 
 For a PR from this repository into `main`, `preview.yml` creates a separate
 preview style named `<style>-pr-<n>` for each changed style. A PR comment links
-to the Mapbox compare page and to both styles in Studio; each push updates the
-previews. They are deleted when the PR closes or when the merge's publish run
-ends, even if publishing fails. PRs from forks get no preview. Do not name real
-styles `<x>-pr-<n>`: the workflow treats those names as previews.
+to the Mapbox compare page and to both styles in Studio (or only the preview
+link for a new style), and lists any styles to be deleted on merge; each push
+updates the previews. They are deleted when the PR closes or when the merge's
+publish run ends, even if publishing fails. PRs from forks get no preview. Do
+not name real styles `<x>-pr-<n>`: the workflow treats those names as previews.
 
 After the merge, `Publish to Mapbox` (`.github/workflows/publish.yml`) builds
-every style before and after the merge and publishes only the ones that
-changed.  It waits until an approver of the `main` environment (for now
+every style before and after the merge and sorts the styles into three lists
+that never overlap, each handled by one step:
+
+- **new**: the build changed and the file has no `id`.  *Create new styles*
+  runs `create.py`, which creates the style on Mapbox (or, when
+  reusing a single existing Mapbox style with the same name, sends the build
+  to it) and writes the `id` into the file.
+- **changed**: the build changed and the file has an `id`.  *Update changed
+  styles* runs `push.py`, which sends the build to that style.
+- **removed**: the merge deleted the file, and its `id` is in no file after the
+  merge (so renaming a file deletes nothing).  *Delete removed styles* runs
+  `remove.py`, which deletes that style from Mapbox.
+
+The run waits until an approver of the `main` environment (for now
 `slesaad` and `ram-sharan25`) opens the run and chooses to approve it; whoever
 merged the PR cannot approve its run.  Publishing stops at the first error; the
-styles before it stay published.
+styles before it stay published.  When the run creates new styles, it opens a
+follow-up id PR that records their Mapbox ids in `styles/`.  Select **Approve
+workflows to run** in this PR to start its build check; merging it publishes
+nothing.
 
 To publish by hand, for example after a failed publish or a style edited in
 Studio, open `Publish to Mapbox` in the Actions tab, choose **Run workflow**
-on `main`, and type the style names.  This too waits for approval.  Runs on
-any other branch publish nothing.
+on `main`, and type the style names.  This too waits for approval.  The typed
+names go into the changed list, so manual runs never create or delete styles.
+Runs on any other branch publish nothing.
 
-If a merge removes a style, the run reports it; delete it in Studio.
-
-`uv run scripts/push.py <style> [style …]` still publishes from your machine
-with a `MAPBOX_TOKEN` in `.env`.
+`uv run scripts/create.py <style> [style …]` and
+`uv run scripts/push.py <style> [style …]` still work from your machine with a
+`MAPBOX_TOKEN` in `.env`.
 **Never edit a style in Studio**; the next publish overwrites it.
 
 ### Getting new data
@@ -306,17 +323,20 @@ in `tests/`, on every pull request.
   dataset's `<name>` is the same everywhere: the data file, the recipe, the
   tileset `teamimpact.<name>`, and the source key and
   `source-layer`.
-- **A style:** write `{"look": "<look>"}` to `styles/<style>.json` and
-  run `uv run scripts/create.py <style>`; it creates the style and writes its
-  `id`.  Add it to [Styles](#styles) and commit.
+- **A style:** write `{"look": "<look>"}` to `styles/<style>.json`, add it
+  to [Styles](#styles), and open a PR.  After merge and approval, the workflow
+  creates the style on Mapbox and opens an id PR with its `id`; select
+  **Approve workflows to run** in this PR to start its build check, then merge
+  it (or run `uv run scripts/create.py <style>` locally to create it before
+  committing).
 - **A look:** make a folder `looks/<look>/`.  Export the basemap from Studio
   to `basemap.json`, delete `country-label` and `state-label`, and write
   `admin-colors.json` with the same keys as `looks/light/admin-colors.json`.
   A `sprite` must be a Mapbox one (`mapbox://sprites/mapbox/…`); a Studio
   sprite goes when its style is deleted.
 
-To delete a style, delete it in Studio and delete `styles/<style>.json` and
-[Styles](#styles).
+To delete a style, delete `styles/<style>.json` and its [Styles](#styles) entry
+in a PR; after merge and approval it is deleted from Mapbox.
 
 ### What's in the repo
 
@@ -337,9 +357,10 @@ To delete a style, delete it in Studio and delete `styles/<style>.json` and
 | `pr_preview.py` | Creates and deletes PR preview styles and renders their links  |
 | `build.py`      | Builds and validates styles into `build/`                      |
 | `push.py`       | Builds styles and sends them to Mapbox                         |
-| `changed.py`    | Lists the styles whose build changed, for the workflows        |
+| `changed.py`    | Lists the new, changed and removed styles, for the workflows   |
 | `build_at.sh`   | Builds every style at another commit                           |
 | `create.py`     | Creates a new style in Mapbox and records its `id`             |
+| `remove.py`     | Deletes removed styles from Mapbox by their prior `id`         |
 | `extract.py`    | Turns World Polygons into `lsib_borders` and `wp_labels`       |
 | `extract_us.py` | Turns TIGER/Line states and counties into the four `us_*` sets |
 | `upload.py`     | Sends a dataset to Mapbox as a tileset                         |

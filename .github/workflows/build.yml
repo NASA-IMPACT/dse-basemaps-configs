@@ -31,12 +31,13 @@ jobs:
       - name: Save the changed styles for the preview
         if: github.event_name == 'pull_request' && github.base_ref == 'main' && github.event.pull_request.head.repo.full_name == github.repository
         env:
-          STYLES: ${{ steps.list.outputs.styles }}
+          NEW: ${{ steps.list.outputs.new }}
+          CHANGED: ${{ steps.list.outputs.changed }}
           REMOVED: ${{ steps.list.outputs.removed }}
         run: |
           mkdir -p "$RUNNER_TEMP/preview"
           : > "$RUNNER_TEMP/preview/changed.txt"
-          for name in $STYLES; do
+          for name in $NEW $CHANGED; do
             printf '%s\n' "$name" >> "$RUNNER_TEMP/preview/changed.txt"
             cp "build/$name.json" "$RUNNER_TEMP/preview/"
           done
