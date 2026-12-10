@@ -239,14 +239,30 @@ Layer overrides can't add, remove or reorder layers; change `admin-layers.json`
 or the basemap for that.  Property names and values are in the
 [Mapbox style spec](https://docs.mapbox.com/style-spec/reference/layers/).
 
-### Pushing to Mapbox
+### Publishing to Mapbox
 
-```sh
-uv run scripts/push.py <style> [style …]
-```
+Preview the change locally, open a pull request, and merge it once it is
+reviewed.  The pull request's `build` check lists the styles whose built JSON
+the merge changes; those are the styles it will publish.  A change to a shared
+file (a look, `admin-layers.json`, the scripts) can list several styles.
 
-Push to a test style first, check it, then push the live ones and commit.
-**Never edit a style in Studio**; the next push overwrites it.
+After the merge, `Publish to Mapbox` (`.github/workflows/publish.yml`) builds
+every style before and after the merge and publishes only the ones that
+changed.  It waits until an approver of the `main` environment (for now
+`slesaad` and `ram-sharan25`) opens the run and chooses to approve it; whoever
+merged the PR cannot approve its run.  Publishing stops at the first error; the
+styles before it stay published.
+
+To publish by hand, for example after a failed publish or a style edited in
+Studio, open `Publish to Mapbox` in the Actions tab, choose **Run workflow**
+on `main`, and type the style names.  This too waits for approval.  Runs on
+any other branch publish nothing.
+
+If a merge removes a style, the run reports it; delete it in Studio.
+
+`uv run scripts/push.py <style> [style …]` still publishes from your machine
+with a `MAPBOX_TOKEN` in `.env`.
+**Never edit a style in Studio**; the next publish overwrites it.
 
 ### Getting new data
 
@@ -274,11 +290,12 @@ in `tests/`, on every pull request.
 
 - **A layer:** add it to `admin-layers.json` on an existing source, named
   `admin-<level>-<kind>`.  The attributes it reads must be in the recipe's
-  `allowed_output`, and its `minzoom` not below the recipe's.  Push every
-  style.
+  `allowed_output`, and its `minzoom` not below the recipe's.  Merging it
+  publishes every style it changes; the `build` check lists them.
 - **A dataset:** write `data/<name>.geojsonl`, copy a recipe to
   `data/recipes/<name>.json`, run `upload.py <name>`, add the source (with
-  `attribution`) and its layers to `admin-layers.json`, push every style.  A
+  `attribution`) and its layers to `admin-layers.json`, and merge it; that
+  publishes every style it changes.  A
   dataset's `<name>` is the same everywhere: the data file, the recipe, the
   tileset `teamimpact.<name>`, and the source key and
   `source-layer`.
@@ -312,6 +329,8 @@ To delete a style, delete it in Studio and delete `styles/<style>.json` and
 | `preview.py`    | Serves the styles locally and reloads on every change          |
 | `build.py`      | Builds and validates styles into `build/`                      |
 | `push.py`       | Builds styles and sends them to Mapbox                         |
+| `changed.py`    | Lists the styles whose build changed, for the workflows        |
+| `build_at.sh`   | Builds every style at another commit                           |
 | `create.py`     | Creates a new style in Mapbox and records its `id`             |
 | `extract.py`    | Turns World Polygons into `lsib_borders` and `wp_labels`       |
 | `extract_us.py` | Turns TIGER/Line states and counties into the four `us_*` sets |

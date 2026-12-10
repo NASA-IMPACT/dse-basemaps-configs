@@ -10,6 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: astral-sh/setup-uv@v5
       - uses: actions/setup-node@v4
         with:
@@ -18,3 +20,10 @@ jobs:
         run: uv run --no-project --python 3.12 python -m unittest discover -s tests -v
       - name: Build and validate every style
         run: uv run scripts/build.py
+      - name: List the styles this PR would publish
+        if: github.event_name == 'pull_request'
+        # The checkout is GitHub's merge of the PR into main; its first parent is that main.
+        run: |
+          BASE_SHA=$(git rev-parse HEAD^1)
+          scripts/build_at.sh "$BASE_SHA" "$RUNNER_TEMP/base-build"
+          uv run scripts/changed.py diff "$RUNNER_TEMP/base-build" build
