@@ -68,3 +68,37 @@ jobs:
           STYLES: ${{ needs.plan.outputs.styles }}
         # $STYLES is unquoted on purpose: one argument per style name.
         run: uv run scripts/push.py $STYLES
+
+  # Deletes the merged PR's previews once its publish run ends, even if it failed.
+  cleanup:
+    needs: [plan, publish]
+    if: always() && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    environment: pr-preview
+    permissions:
+      contents: read
+      pull-requests: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      SHA: ${{ github.sha }}
+      MAPBOX_TOKEN: ${{ secrets.MAPBOX_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Find the merged PR
+        id: pr
+        # Open PRs that contain this commit are listed too; only the PR merged as it counts.
+        run: |
+          pr=$(gh api "repos/$REPO/commits/$SHA/pulls" --jq '[.[] | select(.base.ref == "main" and .merged_at != null and .merge_commit_sha == env.SHA)][0].number // empty')
+          if [ -z "$pr" ]; then
+            echo '::notice::No PR was merged as this commit; nothing to clean up'
+            exit 0
+          fi
+          echo "number=$pr" >> "$GITHUB_OUTPUT"
+      - name: Delete preview styles and artifacts
+        if: steps.pr.outputs.number != ''
+        env:
+          PR: ${{ steps.pr.outputs.number }}
+        run: uv run scripts/pr_preview.py cleanup "$PR"

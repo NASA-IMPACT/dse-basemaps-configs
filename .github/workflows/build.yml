@@ -21,9 +21,29 @@ jobs:
       - name: Build and validate every style
         run: uv run scripts/build.py
       - name: List the styles this PR would publish
+        id: list
         if: github.event_name == 'pull_request'
         # The checkout is GitHub's merge of the PR into main; its first parent is that main.
         run: |
           BASE_SHA=$(git rev-parse HEAD^1)
           scripts/build_at.sh "$BASE_SHA" "$RUNNER_TEMP/base-build"
           uv run scripts/changed.py diff "$RUNNER_TEMP/base-build" build
+      - name: Save the changed styles for the preview
+        if: github.event_name == 'pull_request' && github.base_ref == 'main' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          STYLES: ${{ steps.list.outputs.styles }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/preview"
+          : > "$RUNNER_TEMP/preview/changed.txt"
+          for name in $STYLES; do
+            printf '%s\n' "$name" >> "$RUNNER_TEMP/preview/changed.txt"
+            cp "build/$name.json" "$RUNNER_TEMP/preview/"
+          done
+      - name: Upload preview artifact
+        if: github.event_name == 'pull_request' && github.base_ref == 'main' && github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/upload-artifact@v4
+        with:
+          name: preview
+          path: ${{ runner.temp }}/preview
+          retention-days: 30
+          overwrite: true

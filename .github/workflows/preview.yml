@@ -1,0 +1,83 @@
+name: Preview on Mapbox
+
+on:
+  workflow_run:
+    workflows: [Build]
+    types: [completed]
+  pull_request_target:
+    types: [closed]
+    branches: [main]
+
+permissions:
+  contents: read
+  actions: write
+  pull-requests: write
+
+jobs:
+  preview:
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    environment: pr-preview
+    concurrency:
+      group: preview-${{ github.event.workflow_run.head_branch }}
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+      HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+      MAPBOX_TOKEN: ${{ secrets.MAPBOX_TOKEN }}
+      MAPBOX_COMPARE_TOKEN: ${{ secrets.MAPBOX_COMPARE_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Find the PR
+        id: pr
+        run: |
+          pr=$(gh api "repos/$REPO/commits/$HEAD_SHA/pulls" --jq '[.[] | select(.state == "open" and .base.ref == "main" and .head.sha == env.HEAD_SHA and .head.ref == env.HEAD_BRANCH and .head.repo.full_name == env.REPO)][0].number // empty')
+          if [ -z "$pr" ]; then
+            echo "::notice::No open PR into main has this commit as its latest; skipped"
+            exit 0
+          fi
+          echo "number=$pr" >> "$GITHUB_OUTPUT"
+      - name: Download preview artifact
+        if: steps.pr.outputs.number != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: preview
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/preview
+      - name: Update preview styles
+        if: steps.pr.outputs.number != ''
+        env:
+          PR: ${{ steps.pr.outputs.number }}
+        run: uv run scripts/pr_preview.py update "$PR" "$RUNNER_TEMP/preview"
+      # The close cleanup has its own queue, so it can run while this job updates.
+      - name: Clean up if the PR closed during preview
+        if: steps.pr.outputs.number != ''
+        env:
+          PR: ${{ steps.pr.outputs.number }}
+        run: |
+          state=$(gh api "repos/$REPO/pulls/$PR" --jq '"\(.state) \(.merged)"')
+          if [ "$state" = "closed false" ]; then
+            uv run scripts/pr_preview.py delete "$PR"
+          fi
+
+  cleanup:
+    if: github.event_name == 'pull_request_target' && github.event.pull_request.merged == false && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    environment: pr-preview
+    # Not the preview's queue: a preview queued after it there would cancel it.
+    concurrency:
+      group: preview-cleanup-${{ github.event.pull_request.head.ref }}
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR: ${{ github.event.pull_request.number }}
+      MAPBOX_TOKEN: ${{ secrets.MAPBOX_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Delete preview styles and artifacts
+        run: uv run scripts/pr_preview.py cleanup "$PR"
