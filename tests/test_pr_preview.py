@@ -33,6 +33,24 @@ class Comment(unittest.TestCase):
         self.assertNotIn("compare", text)
         self.assertNotIn("[live]", text)
 
+    def test_removed_styles_listed_in_comment(self):
+        text = pr_preview.render({}, None, ["dse-test"])
+        self.assertIn("### To be deleted on merge", text)
+        self.assertIn("- `dse-test`", text)
+        self.assertIn(f"[live](https://console.mapbox.com/studio/styles/teamimpact/{LIVE}/edit/)", text)
+        self.assertNotIn("No styles change", text)
+
+    def test_removed_style_without_id_has_no_link(self):
+        text = pr_preview.render({}, None, ["gone-style"])
+        self.assertIn("- `gone-style`", text)
+        self.assertNotIn("live", text)
+
+    def test_previews_and_removed_together(self):
+        text = pr_preview.render({"dse-test": "p1"}, "pk.x", ["dse-dark-test"])
+        self.assertIn("- `dse-test`:", text)
+        self.assertIn("### To be deleted on merge", text)
+        self.assertIn("- `dse-dark-test`:", text)
+
     def test_imports_without_requests(self):
         result = subprocess.run([sys.executable, "-c", "import sys; sys.path.insert(0, 'scripts'); import pr_preview"], cwd=ROOT, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -118,6 +136,15 @@ class Command(unittest.TestCase):
         self.assertIn("usage:", result.stderr)
 
     def test_nothing_to_say_posts_no_comment(self):
+        self.assertEqual(self.run_main("update", "12", str(self.folder)), [])
+
+    def test_delete_only_pr_posts_a_comment(self):
+        (self.folder / "removed.txt").write_text("dse-test\n")
+        [(pr, body)] = self.run_main("update", "12", str(self.folder))
+        self.assertEqual(pr, 12)
+        self.assertIn("### To be deleted on merge", body)
+
+    def test_removed_txt_ignored_when_absent(self):
         self.assertEqual(self.run_main("update", "12", str(self.folder)), [])
 
     def test_update_stale_preview_says_no_previews(self):

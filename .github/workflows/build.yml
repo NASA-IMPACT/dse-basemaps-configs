@@ -32,12 +32,17 @@ jobs:
         if: github.event_name == 'pull_request' && github.base_ref == 'main' && github.event.pull_request.head.repo.full_name == github.repository
         env:
           STYLES: ${{ steps.list.outputs.styles }}
+          REMOVED: ${{ steps.list.outputs.removed }}
         run: |
           mkdir -p "$RUNNER_TEMP/preview"
           : > "$RUNNER_TEMP/preview/changed.txt"
           for name in $STYLES; do
             printf '%s\n' "$name" >> "$RUNNER_TEMP/preview/changed.txt"
             cp "build/$name.json" "$RUNNER_TEMP/preview/"
+          done
+          : > "$RUNNER_TEMP/preview/removed.txt"
+          for name in $REMOVED; do
+            printf '%s\n' "$name" >> "$RUNNER_TEMP/preview/removed.txt"
           done
       - name: Upload preview artifact
         if: github.event_name == 'pull_request' && github.base_ref == 'main' && github.event.pull_request.head.repo.full_name == github.repository
